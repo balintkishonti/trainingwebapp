@@ -408,7 +408,7 @@ export function PlannedSessionForm({
                 className={[
                   "min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
                   templateId === template.id
-                    ? "border-rose-500 bg-rose-500/15 text-rose-200"
+                    ? "border-orange-500 bg-orange-500/15 text-orange-200"
                     : "border-slate-700 text-slate-200 hover:bg-slate-800",
                 ].join(" ")}
               >
@@ -422,7 +422,7 @@ export function PlannedSessionForm({
               className={[
                 "min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
                 templateId === null
-                  ? "border-rose-500 bg-rose-500/15 text-rose-200"
+                  ? "border-orange-500 bg-orange-500/15 text-orange-200"
                   : "border-slate-700 text-slate-200 hover:bg-slate-800",
               ].join(" ")}
             >

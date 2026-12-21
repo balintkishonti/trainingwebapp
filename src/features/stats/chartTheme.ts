@@ -2,8 +2,8 @@
  * Shared dark-mode chart styling for the statistics view.
  *
  * Keeps Recharts colours and axis styling consistent with the app shell's
- * slate dark theme and the per-sport palette (strength = rose, running = sky,
- * other = amber), avoiding repeated literals across the chart components.
+ * slate dark theme and the per-sport palette (strength = orange, running = sky,
+ * other = amber/yellow), avoiding repeated literals across the chart components.
  */
 
 /** Slate-700: grid lines and axis strokes. */
@@ -14,24 +14,31 @@ export const TICK_COLOR = "#94a3b8";
 /**
  * Per-sport bar colours for the weekly Session RPE Load chart.
  *
- * Strength is Coral Rose (its sport colour across the app), running is sky
- * blue, and the other-sports group uses amber; emerald is deliberately not a
- * sport colour here because it is reserved for completion status elsewhere.
+ * Strength is Vivid Orange (its sport colour across the app), running is sky
+ * blue, and the other-sports group uses amber/yellow — kept a step toward
+ * yellow so it stays visibly distinct from the redder strength orange. Emerald
+ * is deliberately not a sport colour here; it is reserved for completion status
+ * elsewhere.
  */
 export const SPORT_COLORS: Record<string, string> = {
-  strength: "#fb7185", // rose-400
+  strength: "#f97316", // orange-500
   running: "#38bdf8", // sky-400
   football: "#fbbf24", // amber-400
-  tennis: "#fcd34d", // amber-300
+  tennis: "#facc15", // yellow-400
 };
 
-/** Fallback palette for custom sports not in {@link SPORT_COLORS}. */
+/**
+ * Fallback palette for custom sports not in {@link SPORT_COLORS}.
+ *
+ * Deliberately avoids orange so a custom sport is never mistaken for the
+ * Strength series, and skips emerald which is reserved for completion status.
+ */
 const FALLBACK_COLORS = [
   "#a78bfa", // violet-400
   "#2dd4bf", // teal-400
-  "#fb923c", // orange-400
+  "#22d3ee", // cyan-400
   "#e879f9", // fuchsia-400
-  "#4ade80", // green-400
+  "#f472b6", // pink-400
 ];
 
 /**

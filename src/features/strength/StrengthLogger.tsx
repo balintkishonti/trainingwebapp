@@ -188,7 +188,7 @@ function PreviousSummary({
       {summary ? (
         <>
           {t("strength.lastPrefix")}{" "}
-          <span className="font-medium text-rose-300">
+          <span className="font-medium text-orange-300">
             {t("strength.lastSummary", {
               sets: summary.setsCount,
               reps: summary.reps,
@@ -492,7 +492,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
               className={[
                 "min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
                 templateId === template.id
-                  ? "border-rose-500 bg-rose-500/15 text-rose-200"
+                  ? "border-orange-500 bg-orange-500/15 text-orange-200"
                   : "border-slate-700 text-slate-200 hover:bg-slate-800",
               ].join(" ")}
             >
@@ -506,7 +506,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
             className={[
               "min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
               templateId === null
-                ? "border-rose-500 bg-rose-500/15 text-rose-200"
+                ? "border-orange-500 bg-orange-500/15 text-orange-200"
                 : "border-slate-700 text-slate-200 hover:bg-slate-800",
             ].join(" ")}
           >
@@ -518,7 +518,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
             type="button"
             onClick={copyLastWorkout}
             disabled={!canCopyLast}
-            className="min-h-11 rounded-md border border-rose-600/60 bg-rose-500/10 px-3 py-2 text-sm font-medium text-rose-200 transition-colors hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-md border border-orange-600/60 bg-orange-500/10 px-3 py-2 text-sm font-medium text-orange-200 transition-colors hover:bg-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t("strength.copyLastWorkout")}
           </button>

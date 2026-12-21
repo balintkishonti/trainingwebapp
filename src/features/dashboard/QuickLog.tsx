@@ -22,13 +22,13 @@ interface QuickAction {
 }
 
 const ACTIONS: readonly QuickAction[] = [
-  // Fills use the darker 600 shade with white text so every label clears the
-  // WCAG AA 4.5:1 contrast threshold on the slate background; sky and amber keep
-  // dark 950 text on their bright fills, which is already high-contrast.
+  // Bright fills (orange, sky, amber) pair with dark slate-950 text, which
+  // clears WCAG AA comfortably; the purple plan button keeps white text on its
+  // darker fill. Orange is the Strength sport colour (not a danger/delete red).
   {
     labelKey: "dash.quick.strength",
     target: "strength",
-    className: "bg-rose-600 text-white hover:bg-rose-700",
+    className: "bg-orange-500 text-slate-950 hover:bg-orange-600",
   },
   {
     labelKey: "dash.quick.running",

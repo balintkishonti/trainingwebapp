@@ -23,8 +23,8 @@ import { maxWeightOverTime, strengthExerciseNames } from "../../domain/aggregati
 import { useTranslation } from "../../i18n";
 import { AXIS_COLOR, TICK_COLOR, TOOLTIP_STYLE } from "./chartTheme";
 
-/** Rose-400: the max-weight line (strength is the sport's Coral Rose colour). */
-const WEIGHT_COLOR = "#fb7185";
+/** Orange-500: the max-weight line (strength's Vivid Orange sport colour). */
+const WEIGHT_COLOR = "#f97316";
 
 const fieldClass =
   "rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm " +
