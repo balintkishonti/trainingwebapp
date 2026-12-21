@@ -17,6 +17,533 @@
         "chatSessionId": "sess_ac43e6e2-2272-47ea-adab-0e67964a29c5",
         "timestamp": 1797861782515
       }
+    ],
+    "2.1 Create TypeScript types in `src/domain/types.ts`": [
+      {
+        "executionId": "b1b090a8-f9cf-4d51-bc4f-26eaa85b4749",
+        "chatSessionId": "sess_4325421a-ef64-4b1f-a00a-9532ec7ea7a0",
+        "timestamp": 1797861959292
+      },
+      {
+        "executionId": "b1b090a8-f9cf-4d51-bc4f-26eaa85b4749",
+        "chatSessionId": "sess_4325421a-ef64-4b1f-a00a-9532ec7ea7a0",
+        "timestamp": 1797862017291
+      }
+    ],
+    "2.2 Define repository and service interfaces": [
+      {
+        "executionId": "b1b090a8-f9cf-4d51-bc4f-26eaa85b4749",
+        "chatSessionId": "sess_4325421a-ef64-4b1f-a00a-9532ec7ea7a0",
+        "timestamp": 1797861971845
+      },
+      {
+        "executionId": "b1b090a8-f9cf-4d51-bc4f-26eaa85b4749",
+        "chatSessionId": "sess_4325421a-ef64-4b1f-a00a-9532ec7ea7a0",
+        "timestamp": 1797862018347
+      }
+    ],
+    "2. Define domain types and shared contracts": [
+      {
+        "executionId": "b1b090a8-f9cf-4d51-bc4f-26eaa85b4749",
+        "chatSessionId": "sess_4325421a-ef64-4b1f-a00a-9532ec7ea7a0",
+        "timestamp": 1797862018446
+      }
+    ],
+    "3.1 Implement running pace": [
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862047470
+      },
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862126183
+      }
+    ],
+    "3.2 Implement Session RPE Load": [
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862051868
+      },
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862127134
+      }
+    ],
+    "3.3 Implement weekly goal progress": [
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862058787
+      },
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862128063
+      }
+    ],
+    "3.4 Implement goal countdown and overdue logic": [
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862063966
+      },
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862129463
+      }
+    ],
+    "3.5 Implement upcoming-goals ordering": [
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862068319
+      },
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862130171
+      }
+    ],
+    "3.6 Implement date utilities and calendar grids": [
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862142350
+      },
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862246816
+      }
+    ],
+    "3.7 Implement planned-to-active transform": [
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862149350
+      },
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862248734
+      }
+    ],
+    "3.8 Implement aggregations and selections": [
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862158972
+      },
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862247747
+      }
+    ],
+    "3. Implement pure domain logic (no framework dependencies)": [
+      {
+        "executionId": "f05229f4-2eb1-4791-b1e9-5172d2841426",
+        "chatSessionId": "sess_0535c52e-b8e5-47bb-b6ab-670e11cd52b5",
+        "timestamp": 1797862248816
+      }
+    ],
+    "4. Implement domain property tests for Properties 1-15, 19, 20": [
+      {
+        "executionId": "fb4cae22-4b6f-4333-8ffd-5f5c458618d2",
+        "chatSessionId": "sess_1fdabdd5-6d3b-45e9-980e-a06a74e5d0fc",
+        "timestamp": 1797862329164
+      },
+      {
+        "executionId": "fb4cae22-4b6f-4333-8ffd-5f5c458618d2",
+        "chatSessionId": "sess_1fdabdd5-6d3b-45e9-980e-a06a74e5d0fc",
+        "timestamp": 1797862503753
+      },
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862658130
+      },
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862846810
+      }
+    ],
+    "5.1 Implement the Dexie database and local identity provider": [
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862539220
+      },
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862632907
+      }
+    ],
+    "5.2 Implement the ownership-stamping base factory": [
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862545800
+      },
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862633942
+      }
+    ],
+    "5.3 Implement Dexie repositories": [
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862682316
+      },
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862847747
+      }
+    ],
+    "5.4 Property test — ownership invariant on creation (Property 16)": [
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862858905
+      },
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797863140022
+      }
+    ],
+    "5.5 Property test — id uniqueness (Property 17)": [
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862864880
+      },
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797863141005
+      }
+    ],
+    "5.6 Repository integration tests with fake-indexeddb": [
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797862875922
+      },
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797863142007
+      }
+    ],
+    "5. Implement the data access layer": [
+      {
+        "executionId": "a0e417a0-57db-4dd4-a10d-6a607fa35270",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797863142087
+      }
+    ],
+    "6. Checkpoint: domain + data layers verified": [
+      {
+        "executionId": "d66664d2-ab92-4abe-ad83-76577b156e38",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797863283494
+      },
+      {
+        "executionId": "d66664d2-ab92-4abe-ad83-76577b156e38",
+        "chatSessionId": "sess_6bd92f52-f222-43d3-8718-508f94c8bb1d",
+        "timestamp": 1797863333250
+      }
+    ],
+    "7. Implement data-access hooks": [
+      {
+        "executionId": "e27e024a-ccf0-42ff-bf02-d65fecc20aa4",
+        "chatSessionId": "sess_c6be2b23-efcc-4a2d-a329-38226f7e2063",
+        "timestamp": 1797863367030
+      },
+      {
+        "executionId": "e27e024a-ccf0-42ff-bf02-d65fecc20aa4",
+        "chatSessionId": "sess_c6be2b23-efcc-4a2d-a329-38226f7e2063",
+        "timestamp": 1797863623591
+      }
+    ],
+    "8.1 Implement workout template management UI": [
+      {
+        "executionId": "5b5834dd-afeb-448e-ad67-166f35ee95e3",
+        "chatSessionId": "sess_2b02c303-edd2-420d-85cc-fdd74d96fecc",
+        "timestamp": 1797863666714
+      },
+      {
+        "executionId": "5b5834dd-afeb-448e-ad67-166f35ee95e3",
+        "chatSessionId": "sess_2b02c303-edd2-420d-85cc-fdd74d96fecc",
+        "timestamp": 1797863891101
+      }
+    ],
+    "8.2 Implement the strength logger": [
+      {
+        "executionId": "5b5834dd-afeb-448e-ad67-166f35ee95e3",
+        "chatSessionId": "sess_2b02c303-edd2-420d-85cc-fdd74d96fecc",
+        "timestamp": 1797863673424
+      },
+      {
+        "executionId": "5b5834dd-afeb-448e-ad67-166f35ee95e3",
+        "chatSessionId": "sess_2b02c303-edd2-420d-85cc-fdd74d96fecc",
+        "timestamp": 1797863892027
+      }
+    ],
+    "8.3 Implement the rest timer": [
+      {
+        "executionId": "5b5834dd-afeb-448e-ad67-166f35ee95e3",
+        "chatSessionId": "sess_2b02c303-edd2-420d-85cc-fdd74d96fecc",
+        "timestamp": 1797863677987
+      },
+      {
+        "executionId": "5b5834dd-afeb-448e-ad67-166f35ee95e3",
+        "chatSessionId": "sess_2b02c303-edd2-420d-85cc-fdd74d96fecc",
+        "timestamp": 1797863892894
+      }
+    ],
+    "8.4 Test rest timer with fake timers": [
+      {
+        "executionId": "5b5834dd-afeb-448e-ad67-166f35ee95e3",
+        "chatSessionId": "sess_2b02c303-edd2-420d-85cc-fdd74d96fecc",
+        "timestamp": 1797863903187
+      },
+      {
+        "executionId": "5b5834dd-afeb-448e-ad67-166f35ee95e3",
+        "chatSessionId": "sess_2b02c303-edd2-420d-85cc-fdd74d96fecc",
+        "timestamp": 1797864025419
+      }
+    ],
+    "8. Build the strength-training module": [
+      {
+        "executionId": "5b5834dd-afeb-448e-ad67-166f35ee95e3",
+        "chatSessionId": "sess_2b02c303-edd2-420d-85cc-fdd74d96fecc",
+        "timestamp": 1797864025516
+      }
+    ],
+    "9. Build the running module": [
+      {
+        "executionId": "63457cb3-b5af-44a0-8f2d-2ce8801ce7df",
+        "chatSessionId": "sess_56739fc1-ff84-4b88-9c9d-98a8c4a5f480",
+        "timestamp": 1797864064447
+      },
+      {
+        "executionId": "63457cb3-b5af-44a0-8f2d-2ce8801ce7df",
+        "chatSessionId": "sess_56739fc1-ff84-4b88-9c9d-98a8c4a5f480",
+        "timestamp": 1797864178136
+      }
+    ],
+    "10. Build the simplified sports module": [
+      {
+        "executionId": "5b3b238f-f426-4e31-8185-1e0de50eae5f",
+        "chatSessionId": "sess_7a136462-2feb-4595-b3f9-3e4065a8f291",
+        "timestamp": 1797864282607
+      },
+      {
+        "executionId": "5b3b238f-f426-4e31-8185-1e0de50eae5f",
+        "chatSessionId": "sess_7a136462-2feb-4595-b3f9-3e4065a8f291",
+        "timestamp": 1797864456574
+      }
+    ],
+    "11.1 Implement the monthly and weekly calendar views": [
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797864495276
+      },
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797864797951
+      }
+    ],
+    "11.2 Implement calendar goals": [
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797864501451
+      },
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797864798861
+      }
+    ],
+    "11.4 Implement planned sessions": [
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797864507297
+      },
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797864799650
+      }
+    ],
+    "11.3 Property test — goal default status (Property 18)": [
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797864809671
+      },
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797865063220
+      }
+    ],
+    "11.5 Implement start-from-calendar flow": [
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797864817555
+      },
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797865064270
+      }
+    ],
+    "11. Build the calendar, planner, and goals": [
+      {
+        "executionId": "4d2e858a-bd69-421a-88e9-cbe7b8dd3ff5",
+        "chatSessionId": "sess_a23f1a68-1069-4c03-be0e-55a023f73f0a",
+        "timestamp": 1797865064388
+      }
+    ],
+    "12.1 Implement the weekly planner": [
+      {
+        "executionId": "e9f65076-44ac-4706-be88-6abb80e9c01b",
+        "chatSessionId": "sess_00d46434-f9d3-4705-8ac4-817e04175f1f",
+        "timestamp": 1797865138000
+      },
+      {
+        "executionId": "e9f65076-44ac-4706-be88-6abb80e9c01b",
+        "chatSessionId": "sess_00d46434-f9d3-4705-8ac4-817e04175f1f",
+        "timestamp": 1797865572181
+      }
+    ],
+    "12.2 Implement upcoming goals and weekly summary": [
+      {
+        "executionId": "e9f65076-44ac-4706-be88-6abb80e9c01b",
+        "chatSessionId": "sess_00d46434-f9d3-4705-8ac4-817e04175f1f",
+        "timestamp": 1797865144766
+      },
+      {
+        "executionId": "e9f65076-44ac-4706-be88-6abb80e9c01b",
+        "chatSessionId": "sess_00d46434-f9d3-4705-8ac4-817e04175f1f",
+        "timestamp": 1797865572992
+      }
+    ],
+    "12. Build the dashboard": [
+      {
+        "executionId": "e9f65076-44ac-4706-be88-6abb80e9c01b",
+        "chatSessionId": "sess_00d46434-f9d3-4705-8ac4-817e04175f1f",
+        "timestamp": 1797865573085
+      }
+    ],
+    "13. Build statistics with Recharts": [
+      {
+        "executionId": "6d133ee4-e99f-49b9-89b5-2dad27203395",
+        "chatSessionId": "sess_9cc50052-d3dc-48fc-8439-bb0eb1df3585",
+        "timestamp": 1797865642045
+      },
+      {
+        "executionId": "6d133ee4-e99f-49b9-89b5-2dad27203395",
+        "chatSessionId": "sess_9cc50052-d3dc-48fc-8439-bb0eb1df3585",
+        "timestamp": 1797865883230
+      }
+    ],
+    "14.1 Implement the PortService": [
+      {
+        "executionId": "7c76da42-2d6a-414a-a519-098c9c5b9ffc",
+        "chatSessionId": "sess_aa4bb361-defb-4f2a-8e93-3db0fc85aaa2",
+        "timestamp": 1797865929134
+      },
+      {
+        "executionId": "7c76da42-2d6a-414a-a519-098c9c5b9ffc",
+        "chatSessionId": "sess_aa4bb361-defb-4f2a-8e93-3db0fc85aaa2",
+        "timestamp": 1797866121146
+      }
+    ],
+    "14.3 Property test — export/import round trip (Property 21)": [
+      {
+        "executionId": "7c76da42-2d6a-414a-a519-098c9c5b9ffc",
+        "chatSessionId": "sess_aa4bb361-defb-4f2a-8e93-3db0fc85aaa2",
+        "timestamp": 1797866131218
+      },
+      {
+        "executionId": "7c76da42-2d6a-414a-a519-098c9c5b9ffc",
+        "chatSessionId": "sess_aa4bb361-defb-4f2a-8e93-3db0fc85aaa2",
+        "timestamp": 1797866363849
+      }
+    ],
+    "14.4 Property test — malformed import rejected and non-destructive (Property 22)": [
+      {
+        "executionId": "7c76da42-2d6a-414a-a519-098c9c5b9ffc",
+        "chatSessionId": "sess_aa4bb361-defb-4f2a-8e93-3db0fc85aaa2",
+        "timestamp": 1797866139206
+      },
+      {
+        "executionId": "7c76da42-2d6a-414a-a519-098c9c5b9ffc",
+        "chatSessionId": "sess_aa4bb361-defb-4f2a-8e93-3db0fc85aaa2",
+        "timestamp": 1797866366590
+      }
+    ],
+    "14. Implement export and import": [
+      {
+        "executionId": "7c76da42-2d6a-414a-a519-098c9c5b9ffc",
+        "chatSessionId": "sess_aa4bb361-defb-4f2a-8e93-3db0fc85aaa2",
+        "timestamp": 1797866366675
+      }
+    ],
+    "15. Component tests for key UI flows": [
+      {
+        "executionId": "d4d6e526-707f-4eaf-b4ca-c9b8623f5296",
+        "chatSessionId": "sess_321d7adb-7d51-4a3b-9256-78025f6f72e3",
+        "timestamp": 1797866419488
+      },
+      {
+        "executionId": "d4d6e526-707f-4eaf-b4ca-c9b8623f5296",
+        "chatSessionId": "sess_321d7adb-7d51-4a3b-9256-78025f6f72e3",
+        "timestamp": 1797866549983
+      }
+    ],
+    "16. PWA offline smoke test": [
+      {
+        "executionId": "d98e9fe9-14d1-4e3f-8e67-d92b9bf9b03a",
+        "chatSessionId": "sess_d750e9c1-6b62-491e-9f3e-9ee755e7e775",
+        "timestamp": 1797866582781
+      },
+      {
+        "executionId": "d98e9fe9-14d1-4e3f-8e67-d92b9bf9b03a",
+        "chatSessionId": "sess_d750e9c1-6b62-491e-9f3e-9ee755e7e775",
+        "timestamp": 1797866684862
+      }
+    ],
+    "17. Final checkpoint: full integration": [
+      {
+        "executionId": "b6b640e0-47c5-4461-b21e-3e205e5f103e",
+        "chatSessionId": "sess_92b8a524-f248-4951-a86a-60a7cbe8cc19",
+        "timestamp": 1797866724114
+      },
+      {
+        "executionId": "b6b640e0-47c5-4461-b21e-3e205e5f103e",
+        "chatSessionId": "sess_92b8a524-f248-4951-a86a-60a7cbe8cc19",
+        "timestamp": 1797866803857
+      }
     ]
   }
 }

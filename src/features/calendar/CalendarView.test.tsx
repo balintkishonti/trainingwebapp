@@ -1,0 +1,219 @@
+/**
+ * Component tests for the monthly/weekly calendar grid (Requirements 6.3, 6.4,
+ * 7.4).
+ *
+ * The view reads completed activities, planned sessions, and calendar goals
+ * through the {@link useActivities}, {@link usePlannedSessions}, and
+ * {@link useGoals} hooks, backed here by in-memory repositories injected via
+ * {@link RepositoriesProvider} (Requirement 3.3). The tests seed one record of
+ * each kind on known dates and assert the grid draws the four visually distinct
+ * categories — completed activity, planned session, private goal, and shared
+ * goal — each with its own badge style, and that shared goals are set apart
+ * from private ones (Requirements 6.3, 6.4, 7.4).
+ */
+
+import { describe, expect, it } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { RepositoriesProvider, type Repositories } from "../../hooks";
+import {
+  InMemoryActivityRepository,
+  InMemoryGoalRepository,
+  InMemoryPlannedSessionRepository,
+  InMemoryTemplateRepository,
+  InMemoryWeeklyGoalRepository,
+} from "../../test/inMemoryRepositories";
+import { CalendarView } from "./CalendarView";
+import { ENTRY_STYLES } from "./entryStyles";
+
+function makeRepositories(overrides: Partial<Repositories> = {}): Repositories {
+  return {
+    activities: new InMemoryActivityRepository(),
+    planned: new InMemoryPlannedSessionRepository(),
+    goals: new InMemoryGoalRepository(),
+    weeklyGoals: new InMemoryWeeklyGoalRepository(),
+    templates: new InMemoryTemplateRepository(),
+    ...overrides,
+  };
+}
+
+function renderCalendar(repositories: Repositories, initialDate = "2026-03-15") {
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <RepositoriesProvider repositories={repositories}>
+        {children}
+      </RepositoriesProvider>
+    );
+  }
+  return render(
+    <CalendarView initialDate={new Date(initialDate)} />,
+    { wrapper: Wrapper },
+  );
+}
+
+/**
+ * Seed one record of each of the four kinds on distinct March 2026 dates that
+ * all fall inside the visible month grid.
+ */
+async function seedAllFourKinds(repositories: Repositories) {
+  await repositories.activities.create({
+    date: "2026-03-10",
+    sport: "running",
+    durationMin: 40,
+    rpe: 6,
+    payload: { kind: "running", distanceKm: 8, durationSec: 2400, runType: "base" },
+  });
+  await repositories.planned.create({
+    date: "2026-03-12",
+    time: "18:00",
+    sport: "strength",
+    participants: [],
+  });
+  await repositories.goals.create({
+    title: "Solo PR attempt",
+    description: "",
+    targetDate: "2026-03-18",
+    sport: "tennis",
+    visibility: "private",
+    participants: [],
+  });
+  await repositories.goals.create({
+    title: "Team marathon",
+    description: "",
+    targetDate: "2026-03-20",
+    sport: "football",
+    visibility: "shared",
+    participants: [{ userId: "alex", userName: "Alex" }],
+  });
+}
+
+describe("CalendarView", () => {
+  it("renders all four calendar item kinds, each on its own date (Req. 6.3, 6.4, 7.4)", async () => {
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    // One badge of each category appears exactly once.
+    const activity = await screen.findByTestId("entry-activity");
+    const planned = screen.getByTestId("entry-planned");
+    const privateGoal = screen.getByTestId("entry-goal-private");
+    const sharedGoal = screen.getByTestId("entry-goal-shared");
+
+    expect(screen.getAllByTestId("entry-activity")).toHaveLength(1);
+    expect(screen.getAllByTestId("entry-planned")).toHaveLength(1);
+    expect(screen.getAllByTestId("entry-goal-private")).toHaveLength(1);
+    expect(screen.getAllByTestId("entry-goal-shared")).toHaveLength(1);
+
+    // Each entry is labelled with the record it represents.
+    expect(activity).toHaveTextContent("running");
+    expect(planned).toHaveTextContent("18:00 strength");
+    expect(privateGoal).toHaveTextContent("Solo PR attempt");
+    expect(sharedGoal).toHaveTextContent("Team marathon");
+  });
+
+  it("places each entry in the day cell matching its date", async () => {
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    await screen.findByTestId("entry-activity");
+
+    const cellFor = (date: string) =>
+      document.querySelector(`[data-testid="day-cell"][data-date="${date}"]`) as HTMLElement;
+
+    expect(
+      within(cellFor("2026-03-10")).getByTestId("entry-activity"),
+    ).toBeInTheDocument();
+    expect(
+      within(cellFor("2026-03-12")).getByTestId("entry-planned"),
+    ).toBeInTheDocument();
+    expect(
+      within(cellFor("2026-03-18")).getByTestId("entry-goal-private"),
+    ).toBeInTheDocument();
+    expect(
+      within(cellFor("2026-03-20")).getByTestId("entry-goal-shared"),
+    ).toBeInTheDocument();
+  });
+
+  it("draws each category with a distinct badge style (Req. 6.3, 6.4)", async () => {
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    const activity = await screen.findByTestId("entry-activity");
+    const planned = screen.getByTestId("entry-planned");
+    const privateGoal = screen.getByTestId("entry-goal-private");
+    const sharedGoal = screen.getByTestId("entry-goal-shared");
+
+    // Each badge carries its category's styling, so the four are told apart.
+    expect(activity.className).toContain("emerald");
+    expect(planned.className).toContain("sky");
+    expect(privateGoal.className).toContain("amber");
+    expect(sharedGoal.className).toContain("fuchsia");
+
+    // The four class sets are all different from one another.
+    const classes = [
+      activity.className,
+      planned.className,
+      privateGoal.className,
+      sharedGoal.className,
+    ];
+    expect(new Set(classes).size).toBe(4);
+  });
+
+  it("visually distinguishes a shared goal from a private goal (Req. 6.4, 7.4)", async () => {
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    const privateGoal = await screen.findByTestId("entry-goal-private");
+    const sharedGoal = screen.getByTestId("entry-goal-shared");
+
+    // Shared and private goals use different colours and the shared badge is
+    // further set apart with a dashed border.
+    expect(privateGoal.className).not.toEqual(sharedGoal.className);
+    expect(sharedGoal.className).toContain("border-dashed");
+    expect(privateGoal.className).not.toContain("border-dashed");
+
+    // Their titles identify them in the legend tooltip too.
+    expect(privateGoal.getAttribute("title")).toContain(
+      ENTRY_STYLES["goal-private"].legendLabel,
+    );
+    expect(sharedGoal.getAttribute("title")).toContain(
+      ENTRY_STYLES["goal-shared"].legendLabel,
+    );
+  });
+
+  it("shows a legend naming all four categories (Req. 6.3, 6.4)", async () => {
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    await screen.findByTestId("entry-activity");
+
+    expect(screen.getByText(ENTRY_STYLES.activity.legendLabel)).toBeInTheDocument();
+    expect(screen.getByText(ENTRY_STYLES.planned.legendLabel)).toBeInTheDocument();
+    expect(
+      screen.getByText(ENTRY_STYLES["goal-private"].legendLabel),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(ENTRY_STYLES["goal-shared"].legendLabel),
+    ).toBeInTheDocument();
+  });
+
+  it("renders no entry badges when there are no records", async () => {
+    const repositories = makeRepositories();
+    renderCalendar(repositories);
+
+    // Wait for the grid to settle, then confirm no entry badges are drawn.
+    await screen.findByTestId("calendar-heading");
+    await waitFor(() =>
+      expect(screen.queryByRole("status")).not.toBeInTheDocument(),
+    );
+
+    expect(screen.queryByTestId("entry-activity")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("entry-planned")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("entry-goal-private")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("entry-goal-shared")).not.toBeInTheDocument();
+  });
+});
