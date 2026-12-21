@@ -7,7 +7,7 @@
  * @see Requirements 5.4, 10.3, 14.3
  */
 
-import type { ActivityRecord, IsoWeek } from "./types";
+import type { ActivityRecord, IsoWeek, SetEntry } from "./types";
 import { isoWeekOf } from "./weeklyProgress";
 import { sessionRpeLoad } from "./rpe";
 import { computePace } from "./pace";
@@ -262,4 +262,86 @@ export function previousBestSet(
   }
 
   return best;
+}
+
+/**
+ * Find the most recent prior strength session logged from a given template.
+ *
+ * Considers only strength activities with a matching `templateId` dated
+ * strictly before `before`; returns the one on the most recent such date (ties
+ * on the same date are broken by the later `createdAt`). Returns `null` when no
+ * earlier session used that template. Used by the "Copy last workout" action to
+ * pre-fill a freshly loaded split with the weights and reps performed last time.
+ *
+ * @param history - The activity records to search.
+ * @param templateId - The template (split) id to match.
+ * @param before - ISO date; only sessions strictly before this date qualify.
+ * @returns The most recent matching {@link ActivityRecord}, or `null`.
+ */
+export function lastSessionForTemplate(
+  history: ActivityRecord[],
+  templateId: string,
+  before: string,
+): ActivityRecord | null {
+  let best: ActivityRecord | null = null;
+  for (const activity of history) {
+    if (activity.payload.kind !== "strength") continue;
+    if (activity.templateId !== templateId) continue;
+    if (!(activity.date < before)) continue;
+    if (
+      best === null ||
+      activity.date > best.date ||
+      (activity.date === best.date && activity.createdAt > best.createdAt)
+    ) {
+      best = activity;
+    }
+  }
+  return best;
+}
+
+/**
+ * Find the sets logged for an exercise in the most recent prior session.
+ *
+ * Considers only strength activities dated strictly before `before` that
+ * contain `exercise`; from the most recent such date it returns that session's
+ * full set list for the exercise (weights and reps, in logged order). Ties on
+ * the same date are broken by the later `createdAt`. Returns `null` when no
+ * earlier session logged the exercise. Used by "Copy last workout" to restore
+ * every set of a single exercise, not just its best set.
+ *
+ * @param history - The activity records to search.
+ * @param exercise - The exercise name to look for.
+ * @param before - ISO date; only sessions strictly before this date qualify.
+ * @returns The exercise's logged sets from the most recent session, or `null`.
+ */
+export function lastExerciseSets(
+  history: ActivityRecord[],
+  exercise: string,
+  before: string,
+): SetEntry[] | null {
+  let bestDate: string | null = null;
+  let bestCreatedAt: string | null = null;
+  let bestSets: SetEntry[] | null = null;
+
+  for (const activity of history) {
+    if (activity.payload.kind !== "strength") continue;
+    if (!(activity.date < before)) continue;
+    const logs = activity.payload.exercises.filter(
+      (log) => log.exercise === exercise,
+    );
+    if (logs.length === 0) continue;
+
+    const isMoreRecent =
+      bestDate === null ||
+      activity.date > bestDate ||
+      (activity.date === bestDate &&
+        (bestCreatedAt === null || activity.createdAt > bestCreatedAt));
+    if (!isMoreRecent) continue;
+
+    bestDate = activity.date;
+    bestCreatedAt = activity.createdAt;
+    bestSets = logs.flatMap((log) => log.sets.map((s) => ({ ...s })));
+  }
+
+  return bestSets;
 }

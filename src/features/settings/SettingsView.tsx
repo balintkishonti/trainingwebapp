@@ -38,12 +38,12 @@ function fileStem(): string {
 }
 
 const buttonClass =
-  "rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 " +
-  "transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white " +
+  "transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50";
 
 const secondaryButtonClass =
   "rounded-md border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-100 " +
-  "transition-colors hover:border-emerald-500 hover:text-emerald-300 " +
+  "transition-colors hover:border-indigo-500 hover:text-indigo-300 " +
   "disabled:cursor-not-allowed disabled:opacity-50";
 
 export interface SettingsViewProps {

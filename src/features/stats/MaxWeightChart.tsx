@@ -23,13 +23,13 @@ import { maxWeightOverTime, strengthExerciseNames } from "../../domain/aggregati
 import { useTranslation } from "../../i18n";
 import { AXIS_COLOR, TICK_COLOR, TOOLTIP_STYLE } from "./chartTheme";
 
-/** Emerald-400: the max-weight line. */
-const WEIGHT_COLOR = "#34d399";
+/** Rose-400: the max-weight line (strength is the sport's Coral Rose colour). */
+const WEIGHT_COLOR = "#fb7185";
 
 const fieldClass =
   "rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm " +
-  "text-slate-100 focus:border-emerald-500 focus:outline-none focus:ring-1 " +
-  "focus:ring-emerald-500";
+  "text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-1 " +
+  "focus:ring-indigo-500";
 
 export interface MaxWeightChartProps {
   activities: ActivityRecord[];

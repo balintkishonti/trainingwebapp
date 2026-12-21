@@ -86,7 +86,7 @@ function EntryBadge({
       data-entry-id={entry.id}
       title={`${t(entryKindLabelKey[entry.kind])}: ${entry.label}`}
       className={[
-        "block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium transition-colors hover:brightness-125 focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400",
+        "block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium transition-colors hover:brightness-125 focus:outline-none focus-visible:ring-1 focus-visible:ring-indigo-400",
         style.badgeClass,
       ].join(" ")}
     >
@@ -148,14 +148,14 @@ function DayCell({
         inCurrentMonth
           ? "border-slate-800 bg-slate-900/40"
           : "border-slate-900 bg-slate-950 text-slate-600",
-        isToday ? "ring-1 ring-emerald-500" : "",
+        isToday ? "ring-1 ring-indigo-500" : "",
       ].join(" ")}
     >
       <span
         className={[
           "text-right text-xs font-semibold",
           inCurrentMonth ? "text-slate-300" : "text-slate-600",
-          isToday ? "text-emerald-300" : "",
+          isToday ? "text-indigo-300" : "",
         ].join(" ")}
       >
         {date.getUTCDate()}
@@ -175,7 +175,7 @@ function DayCell({
         type="button"
         onClick={() => onAddOnDate(dateKey)}
         aria-label={t("calendar.addOn", { date: dateKey })}
-        className="mt-auto min-h-6 flex-1 rounded text-left text-[11px] text-transparent transition-colors hover:bg-slate-800/50 hover:text-slate-500 focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400"
+        className="mt-auto min-h-6 flex-1 rounded text-left text-[11px] text-transparent transition-colors hover:bg-slate-800/50 hover:text-slate-500 focus:outline-none focus-visible:ring-1 focus-visible:ring-indigo-400"
       >
         {t("common.add")}
       </button>
@@ -364,7 +364,7 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
               className={[
                 "rounded px-3 py-1 text-sm font-medium capitalize transition-colors",
                 mode === value
-                  ? "bg-emerald-500/15 text-emerald-300"
+                  ? "bg-indigo-500/15 text-indigo-300"
                   : "text-slate-400 hover:text-slate-100",
               ].join(" ")}
             >

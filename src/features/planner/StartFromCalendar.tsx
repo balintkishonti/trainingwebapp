@@ -140,8 +140,8 @@ function participantKey(user: UserRef): string {
 
 const fieldClass =
   "min-h-11 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm " +
-  "text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 " +
-  "focus:outline-none focus:ring-1 focus:ring-emerald-500";
+  "text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 " +
+  "focus:outline-none focus:ring-1 focus:ring-indigo-500";
 
 /**
  * Editable set/exercise list for one participant. Pure presentational state is
@@ -513,7 +513,7 @@ export function StartFromCalendar({
                   className={[
                     "rounded px-3 py-1 text-sm font-medium transition-colors",
                     selected
-                      ? "bg-emerald-500/15 text-emerald-300"
+                      ? "bg-indigo-500/15 text-indigo-300"
                       : "text-slate-400 hover:text-slate-100",
                   ].join(" ")}
                 >
@@ -560,7 +560,7 @@ export function StartFromCalendar({
         <button
           type="submit"
           disabled={!canSave}
-          className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? t("action.saving") : t("start.save")}
         </button>

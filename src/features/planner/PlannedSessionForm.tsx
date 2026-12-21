@@ -22,6 +22,7 @@ import type {
 import { useTemplates } from "../../hooks";
 import { useTranslation } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
+import { MAX_REPEAT_WEEKS, MIN_REPEAT_WEEKS } from "../../domain/recurrence";
 
 /** Pre-defined sports offered as presets, plus a "custom" sentinel. */
 const PRESET_SPORTS: ReadonlyArray<{ value: string; labelKey: TranslationKey }> = [
@@ -39,8 +40,8 @@ const STRENGTH: Sport = "strength";
 
 const fieldClass =
   "min-h-11 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm " +
-  "text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 " +
-  "focus:outline-none focus:ring-1 focus:ring-emerald-500";
+  "text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 " +
+  "focus:outline-none focus:ring-1 focus:ring-indigo-500";
 
 /** Normalized values reported by the form on submit. */
 export interface PlannedSessionFormValues {
@@ -51,6 +52,12 @@ export interface PlannedSessionFormValues {
   plannedExercises?: PlannedExercise[];
   templateId?: string;
   templateName?: string;
+  /**
+   * Number of weekly occurrences to create, 1 meaning no repeat. Only
+   * meaningful when creating a new session; omitted (treated as 1) when
+   * editing an existing one.
+   */
+  repeatWeeks?: number;
 }
 
 /** Draft row for a planned exercise (string-typed while editing). */
@@ -123,6 +130,11 @@ export function PlannedSessionForm({
   const [templateName, setTemplateName] = useState<string | null>(
     initial?.templateName ?? null,
   );
+  // Weekly recurrence: only offered when creating a new session. `repeatOn`
+  // toggles the control; `repeatWeeks` is the total occurrence count.
+  const isEditing = initial !== undefined;
+  const [repeatOn, setRepeatOn] = useState(false);
+  const [repeatWeeks, setRepeatWeeks] = useState(2);
   const [error, setError] = useState<string | null>(null);
 
   const { data: templates } = useTemplates();
@@ -215,6 +227,10 @@ export function PlannedSessionForm({
       plannedExercises = cleaned.length > 0 ? cleaned : undefined;
     }
 
+    // Recurrence applies to new sessions only. When off (or editing), a single
+    // occurrence is created, so repeatWeeks collapses to 1.
+    const resolvedRepeatWeeks = !isEditing && repeatOn ? repeatWeeks : 1;
+
     onSubmit({
       date,
       time,
@@ -223,6 +239,7 @@ export function PlannedSessionForm({
       ...(plannedExercises ? { plannedExercises } : {}),
       ...(isStrength && templateId ? { templateId } : {}),
       ...(isStrength && templateName ? { templateName } : {}),
+      repeatWeeks: resolvedRepeatWeeks,
     });
   }
 
@@ -290,6 +307,43 @@ export function PlannedSessionForm({
         </label>
       )}
 
+      {!isEditing && (
+        <fieldset className="space-y-2 rounded-md border border-slate-800 bg-slate-900/40 p-3">
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-300">
+            <input
+              type="checkbox"
+              checked={repeatOn}
+              onChange={(e) => setRepeatOn(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-indigo-500 focus:ring-indigo-500"
+            />
+            <span>{t("planned.repeatWeekly")}</span>
+          </label>
+          {repeatOn && (
+            <label className="space-y-1 text-sm">
+              <span className="text-xs text-slate-400">
+                {t("planned.repeatWeeks")}
+              </span>
+              <select
+                value={repeatWeeks}
+                onChange={(e) => setRepeatWeeks(Number(e.target.value))}
+                className={`${fieldClass} sm:w-48`}
+                aria-label={t("planned.repeatWeeks")}
+              >
+                {Array.from(
+                  { length: MAX_REPEAT_WEEKS - (MIN_REPEAT_WEEKS + 1) + 1 },
+                  (_, i) => MIN_REPEAT_WEEKS + 1 + i,
+                ).map((weeks) => (
+                  <option key={weeks} value={weeks}>
+                    {t("planned.repeatWeeksOption", { n: weeks })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <p className="text-xs text-slate-500">{t("planned.repeatHint")}</p>
+        </fieldset>
+      )}
+
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium text-slate-300">
           {t("planned.participants")}
@@ -354,7 +408,7 @@ export function PlannedSessionForm({
                 className={[
                   "min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
                   templateId === template.id
-                    ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
+                    ? "border-rose-500 bg-rose-500/15 text-rose-200"
                     : "border-slate-700 text-slate-200 hover:bg-slate-800",
                 ].join(" ")}
               >
@@ -368,7 +422,7 @@ export function PlannedSessionForm({
               className={[
                 "min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
                 templateId === null
-                  ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
+                  ? "border-rose-500 bg-rose-500/15 text-rose-200"
                   : "border-slate-700 text-slate-200 hover:bg-slate-800",
               ].join(" ")}
             >
@@ -475,7 +529,7 @@ export function PlannedSessionForm({
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting
             ? t("action.saving")

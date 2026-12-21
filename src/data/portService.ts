@@ -9,11 +9,14 @@
  *
  * - {@link DexiePortService.exportJson} serializes all tables into a versioned
  *   envelope `{ version, exportedAt, data: {...} }` (Requirements 15.1).
- * - {@link DexiePortService.importJson} validates the envelope shape *before*
- *   any write and performs the restore inside a single Dexie transaction, so a
- *   malformed or wrong-format document is rejected with an
- *   {@link ImportFormatError} without mutating stored data; the restore
- *   transaction never begins on invalid input (Requirements 15.2, 15.4).
+ * - {@link DexiePortService.importJson} runs the strict schema validator and
+ *   sanitizer in {@link file://./importValidator.ts} *before* any write, then
+ *   performs the restore inside a single Dexie transaction. A malformed,
+ *   out-of-bounds, or oversized document is rejected (with an
+ *   {@link ImportValidationError}, a subclass of {@link ImportFormatError})
+ *   without mutating stored data; the restore transaction never begins on
+ *   invalid input, and accepted free text is sanitized before it is persisted
+ *   (Requirements 15.2, 15.4, AppSec hardening).
  * - {@link DexiePortService.exportActivitiesCsv} exports activity records as a
  *   CSV document (Requirement 15.3).
  */
@@ -28,19 +31,13 @@ import type {
 } from "../domain/types";
 import type { PortService } from "./contracts";
 import { db, type TrainingLogDB } from "./db";
+import { parseAndValidateImport } from "./importValidator";
+
+// Re-exported so existing importers of `./portService` keep working.
+export { ImportFormatError, ImportValidationError } from "./importErrors";
 
 /** Current export envelope version. Bumped if the shape ever changes. */
 export const EXPORT_VERSION = 1 as const;
-
-/** The six persisted tables, in a stable order for export and restore. */
-const TABLE_NAMES = [
-  "activities",
-  "planned",
-  "goals",
-  "weeklyGoals",
-  "templates",
-  "shared",
-] as const;
 
 /** Shape of the `data` section: one record array per table. */
 export interface ExportData {
@@ -57,21 +54,6 @@ export interface ExportEnvelope {
   version: number;
   exportedAt: string;
   data: ExportData;
-}
-
-/**
- * Thrown when {@link DexiePortService.importJson} receives input that is not a
- * valid export envelope (bad JSON, wrong version, or missing/mistyped tables).
- * Thrown before the restore transaction begins, so stored data is unchanged
- * (Requirement 15.4).
- */
-export class ImportFormatError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ImportFormatError";
-    // Preserve the prototype chain when targeting older runtimes.
-    Object.setPrototypeOf(this, ImportFormatError.prototype);
-  }
 }
 
 /** CSV columns for the activities export (Requirement 15.3). */
@@ -137,46 +119,6 @@ function activityCsvRow(a: ActivityRecord): Record<(typeof CSV_COLUMNS)[number],
   };
 }
 
-/** True when `value` is a non-null, non-array plain object. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/**
- * Validate that `parsed` is a well-formed export envelope and return it
- * narrowed to {@link ExportEnvelope}. Throws {@link ImportFormatError} on any
- * structural problem. Performs no writes.
- */
-function validateEnvelope(parsed: unknown): ExportEnvelope {
-  if (!isRecord(parsed)) {
-    throw new ImportFormatError("Import is not an export envelope object.");
-  }
-  if (parsed.version !== EXPORT_VERSION) {
-    throw new ImportFormatError(
-      `Unsupported export version: ${String(parsed.version)} (expected ${EXPORT_VERSION}).`,
-    );
-  }
-  if (typeof parsed.exportedAt !== "string") {
-    throw new ImportFormatError("Missing or invalid `exportedAt` timestamp.");
-  }
-  if (!isRecord(parsed.data)) {
-    throw new ImportFormatError("Missing or invalid `data` section.");
-  }
-  const data = parsed.data;
-  for (const name of TABLE_NAMES) {
-    const table = data[name];
-    if (!Array.isArray(table)) {
-      throw new ImportFormatError(`Missing or invalid \`data.${name}\` table (expected an array).`);
-    }
-    for (const row of table) {
-      if (!isRecord(row) || typeof row.id !== "string") {
-        throw new ImportFormatError(`Invalid record in \`data.${name}\`: every row must have a string \`id\`.`);
-      }
-    }
-  }
-  return parsed as unknown as ExportEnvelope;
-}
-
 /**
  * Dexie-backed {@link PortService}.
  *
@@ -205,19 +147,14 @@ export class DexiePortService implements PortService {
   }
 
   async importJson(text: string): Promise<void> {
-    // Parse and validate the full envelope BEFORE opening any transaction, so
-    // malformed input leaves stored data untouched (Requirement 15.4).
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch (cause) {
-      throw new ImportFormatError(
-        `Import is not valid JSON: ${cause instanceof Error ? cause.message : String(cause)}`,
-      );
-    }
-
-    const envelope = validateEnvelope(parsed);
-    const { data } = envelope;
+    // Parse, size-check, validate, and sanitize the full envelope BEFORE
+    // opening any transaction, so malformed or malicious input leaves stored
+    // data untouched (Requirement 15.4, AppSec hardening). The strict schema
+    // validator in importValidator.ts is the trust boundary: it caps the input
+    // size, enforces every field's type and numeric bounds, restricts run
+    // types / natures / statuses / visibilities, and strips control characters
+    // from free-text fields before anything reaches Dexie.
+    const data = parseAndValidateImport(text);
 
     // Restore every table inside a single transaction: clear then bulk-put, so
     // the result mirrors the exported store exactly and a mid-restore failure

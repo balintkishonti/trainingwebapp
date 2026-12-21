@@ -37,9 +37,11 @@ export const ENTRY_STYLES: Record<CalendarEntryKind, EntryStyle> = {
   },
   "goal-shared": {
     legendLabel: "Shared goal",
+    // Shared goals stay in the amber/gold milestone family, set apart from
+    // private goals by a dashed border rather than a different hue.
     badgeClass:
-      "bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-500/40 border-dashed",
-    swatchClass: "bg-fuchsia-500",
+      "bg-amber-400/20 text-amber-100 border border-amber-400/50 border-dashed",
+    swatchClass: "bg-amber-400",
   },
 };
 

@@ -147,10 +147,15 @@ describe("CalendarView", () => {
     const sharedGoal = screen.getByTestId("entry-goal-shared");
 
     // Each badge carries its category's styling, so the four are told apart.
+    // Completed activities stay emerald; planned stay sky; both goal kinds sit
+    // in the amber/gold milestone family, with the shared goal set apart by a
+    // dashed border rather than a different hue.
     expect(activity.className).toContain("emerald");
     expect(planned.className).toContain("sky");
     expect(privateGoal.className).toContain("amber");
-    expect(sharedGoal.className).toContain("fuchsia");
+    expect(sharedGoal.className).toContain("amber");
+    expect(sharedGoal.className).toContain("dashed");
+    expect(privateGoal.className).not.toContain("dashed");
 
     // The four class sets are all different from one another.
     const classes = [
@@ -170,8 +175,8 @@ describe("CalendarView", () => {
     const privateGoal = await screen.findByTestId("entry-goal-private");
     const sharedGoal = screen.getByTestId("entry-goal-shared");
 
-    // Shared and private goals use different colours and the shared badge is
-    // further set apart with a dashed border.
+    // Both goals share the amber/gold milestone family but differ in shade,
+    // and the shared badge is further set apart with a dashed border.
     expect(privateGoal.className).not.toEqual(sharedGoal.className);
     expect(sharedGoal.className).toContain("border-dashed");
     expect(privateGoal.className).not.toContain("border-dashed");

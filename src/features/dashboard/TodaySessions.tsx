@@ -133,7 +133,7 @@ export function TodaySessions({ now = new Date() }: TodaySessionsProps) {
                     type="button"
                     disabled={busy}
                     onClick={() => setStarting(session)}
-                    className="rounded-md bg-emerald-500/90 px-2.5 py-1 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:opacity-50"
+                    className="rounded-md bg-indigo-600 px-2.5 py-1 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
                   >
                     {t("action.start")}
                   </button>

@@ -28,13 +28,13 @@ function LanguageToggle() {
       onClick={toggleLanguage}
       aria-label={t("shell.language")}
       title={t("shell.language")}
-      className="shrink-0 rounded-md border border-slate-700 px-2 py-1 text-xs font-semibold text-slate-300 transition-colors hover:bg-slate-800"
+      className="shrink-0 rounded-md border border-slate-700 px-2 py-1 text-xs font-semibold text-slate-300 transition-colors hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
     >
-      <span className={language === "en" ? "text-emerald-300" : "text-slate-500"}>
+      <span className={language === "en" ? "text-indigo-400" : "text-slate-500"}>
         EN
       </span>
       <span className="mx-1 text-slate-600">|</span>
-      <span className={language === "hu" ? "text-emerald-300" : "text-slate-500"}>
+      <span className={language === "hu" ? "text-indigo-400" : "text-slate-500"}>
         HU
       </span>
     </button>
@@ -54,7 +54,7 @@ export function AppShell({ active, onNavigate, children }: AppShellProps) {
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4">
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400"
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-400"
           >
             ●
           </span>
@@ -78,7 +78,7 @@ export function AppShell({ active, onNavigate, children }: AppShellProps) {
                     className={[
                       "whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors",
                       isActive
-                        ? "bg-emerald-500/15 text-emerald-300"
+                        ? "bg-indigo-500/15 text-indigo-300"
                         : "text-slate-400 hover:bg-slate-800 hover:text-slate-100",
                     ].join(" ")}
                   >
@@ -116,7 +116,7 @@ export function AppShell({ active, onNavigate, children }: AppShellProps) {
                   className={[
                     "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] font-medium transition-colors",
                     isActive
-                      ? "text-emerald-300"
+                      ? "text-indigo-300"
                       : "text-slate-400 hover:text-slate-100",
                   ].join(" ")}
                 >

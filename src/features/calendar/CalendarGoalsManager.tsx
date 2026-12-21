@@ -127,7 +127,7 @@ export function CalendarGoalsManager() {
           <button
             type="button"
             onClick={() => setEditor({ mode: "create" })}
-            className="whitespace-nowrap rounded-md bg-emerald-500/90 px-3 py-2 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400"
+            className="whitespace-nowrap rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700"
           >
             {t("goal.new")}
           </button>

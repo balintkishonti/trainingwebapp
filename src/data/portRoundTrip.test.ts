@@ -47,6 +47,22 @@ const RUNS = { numRuns: 100 } as const;
 const finite = (min: number, max: number): fc.Arbitrary<number> =>
   fc.double({ min, max, noNaN: true, noDefaultInfinity: true });
 
+/**
+ * A "clean" free-text string: printable, trimmed, and free of the control
+ * characters the import sanitizer strips. The import path deliberately
+ * normalizes free text, so the round-trip identity property only holds for
+ * already-sanitized text — exactly the text a real export of a sanitized store
+ * contains. Using raw `fc.string()` here would (correctly) be altered by the
+ * sanitizer and break byte-for-byte equality.
+ */
+const cleanText = (min: number, max: number): fc.Arbitrary<string> =>
+  fc
+    .string({ minLength: min, maxLength: max })
+    // Drop control chars / separators the sanitizer removes, then trim.
+    // eslint-disable-next-line no-control-regex
+    .map((s) => s.replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g, "").trim())
+    .filter((s) => s.length >= min);
+
 /** ISO date key (YYYY-MM-DD) within a bounded window. */
 const isoDateArb: fc.Arbitrary<string> = fc
   .date({
@@ -64,8 +80,8 @@ const isoTimestampArb: fc.Arbitrary<string> = fc
   .map((d) => d.toISOString());
 
 const userRefArb: fc.Arbitrary<UserRef> = fc.record({
-  userId: fc.string({ minLength: 1, maxLength: 8 }),
-  userName: fc.string({ minLength: 1, maxLength: 12 }),
+  userId: cleanText(1, 8),
+  userName: cleanText(1, 12),
 });
 
 const sportArb: fc.Arbitrary<string> = fc.constantFrom(
@@ -82,12 +98,12 @@ const setEntryArb: fc.Arbitrary<SetEntry> = fc.record({
 });
 
 const exerciseLogArb: fc.Arbitrary<ExerciseLog> = fc.record({
-  exercise: fc.string({ minLength: 1, maxLength: 16 }),
+  exercise: cleanText(1, 16),
   sets: fc.array(setEntryArb, { maxLength: 5 }),
 });
 
 const plannedExerciseArb: fc.Arbitrary<PlannedExercise> = fc.record({
-  exercise: fc.string({ minLength: 1, maxLength: 16 }),
+  exercise: cleanText(1, 16),
   plannedSets: fc.integer({ min: 1, max: 10 }),
   plannedReps: fc.integer({ min: 1, max: 20 }),
 });
@@ -99,8 +115,8 @@ const idArb: fc.Arbitrary<string> = fc.uuid();
 const ownedArb = fc.record({
   id: idArb,
   createdAt: isoTimestampArb,
-  userId: fc.string({ minLength: 1, maxLength: 8 }),
-  userName: fc.string({ minLength: 1, maxLength: 12 }),
+  userId: cleanText(1, 8),
+  userName: cleanText(1, 12),
 });
 
 const activityArb: fc.Arbitrary<ActivityRecord> = fc
@@ -125,7 +141,7 @@ const activityArb: fc.Arbitrary<ActivityRecord> = fc
         fc.record({
           kind: fc.constant("simple" as const),
           nature: fc.constantFrom("training" as const, "match" as const),
-          note: fc.option(fc.string({ maxLength: 40 }), { nil: undefined }),
+          note: fc.option(cleanText(1, 40), { nil: undefined }),
         }),
       ),
       sourcePlannedId: fc.option(idArb, { nil: undefined }),
@@ -152,8 +168,8 @@ const goalArb: fc.Arbitrary<CalendarGoal> = fc
   .tuple(
     ownedArb,
     fc.record({
-      title: fc.string({ maxLength: 30 }),
-      description: fc.string({ maxLength: 60 }),
+      title: cleanText(0, 30),
+      description: cleanText(0, 60),
       targetDate: isoDateArb,
       sport: sportArb,
       visibility: fc.constantFrom("private" as const, "shared" as const),
@@ -178,17 +194,17 @@ const weeklyGoalArb: fc.Arbitrary<WeeklyGoal> = fc
   .map(([owned, body]) => ({ ...owned, ...body }));
 
 const templateExerciseArb = fc.record({
-  exerciseName: fc.string({ minLength: 1, maxLength: 16 }),
+  exerciseName: cleanText(1, 16),
   defaultSets: fc.integer({ min: 1, max: 8 }),
   targetReps: fc.integer({ min: 1, max: 20 }),
-  notes: fc.option(fc.string({ maxLength: 24 }), { nil: undefined }),
+  notes: fc.option(cleanText(1, 24), { nil: undefined }),
 });
 
 const templateArb: fc.Arbitrary<WorkoutTemplate> = fc
   .tuple(
     ownedArb,
     fc.record({
-      name: fc.string({ minLength: 1, maxLength: 24 }),
+      name: cleanText(1, 24),
       exercises: fc.array(templateExerciseArb, { maxLength: 8 }),
       updatedAt: isoTimestampArb,
     }),

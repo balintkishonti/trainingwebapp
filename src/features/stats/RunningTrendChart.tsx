@@ -24,10 +24,10 @@ import { runningSeriesOverTime } from "../../domain/aggregations";
 import { useTranslation } from "../../i18n";
 import { AXIS_COLOR, TICK_COLOR, TOOLTIP_STYLE } from "./chartTheme";
 
-/** Blue-400: running volume bars. */
-const VOLUME_COLOR = "#60a5fa";
-/** Emerald-400: average pace line. */
-const PACE_COLOR = "#34d399";
+/** Sky-400: running volume bars (running's sport colour). */
+const VOLUME_COLOR = "#38bdf8";
+/** Amber-300: average pace line (a distinct secondary series, not emerald). */
+const PACE_COLOR = "#fcd34d";
 
 export interface RunningTrendChartProps {
   activities: ActivityRecord[];

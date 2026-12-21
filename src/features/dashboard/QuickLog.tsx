@@ -22,25 +22,28 @@ interface QuickAction {
 }
 
 const ACTIONS: readonly QuickAction[] = [
+  // Fills use the darker 600 shade with white text so every label clears the
+  // WCAG AA 4.5:1 contrast threshold on the slate background; sky and amber keep
+  // dark 950 text on their bright fills, which is already high-contrast.
   {
     labelKey: "dash.quick.strength",
     target: "strength",
-    className: "bg-emerald-500/90 text-emerald-950 hover:bg-emerald-400",
+    className: "bg-rose-600 text-white hover:bg-rose-700",
   },
   {
     labelKey: "dash.quick.running",
     target: "running",
-    className: "bg-sky-500/90 text-sky-950 hover:bg-sky-400",
+    className: "bg-sky-500 text-sky-950 hover:bg-sky-400",
   },
   {
     labelKey: "dash.quick.simple",
     target: "simple",
-    className: "bg-amber-500/90 text-amber-950 hover:bg-amber-400",
+    className: "bg-amber-500 text-amber-950 hover:bg-amber-400",
   },
   {
     labelKey: "dash.quick.plan",
     target: "calendar",
-    className: "bg-fuchsia-500/90 text-fuchsia-950 hover:bg-fuchsia-400",
+    className: "bg-purple-600 text-white hover:bg-purple-700",
   },
 ];
 

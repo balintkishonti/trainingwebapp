@@ -63,8 +63,8 @@ function parseCount(value: string, fallback: number): number {
 
 const fieldClass =
   "min-h-11 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 " +
-  "placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 " +
-  "focus:ring-emerald-500 disabled:opacity-50";
+  "placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 " +
+  "focus:ring-indigo-500 disabled:opacity-50";
 
 export function WorkoutTemplateForm({
   initial,
@@ -153,28 +153,23 @@ export function WorkoutTemplateForm({
               key={index}
               className="space-y-2 rounded-md border border-slate-800 bg-slate-950/60 p-3"
             >
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={exercise.exerciseName}
-                  onChange={(event) =>
-                    updateExercise(index, { exerciseName: event.target.value })
-                  }
-                  aria-label={t("template.exerciseN", { n: index + 1 })}
-                  placeholder={t("template.exerciseNamePlaceholder")}
-                  className={fieldClass}
-                />
-                <button
-                  type="button"
-                  onClick={() => removeExercise(index)}
-                  aria-label={t("template.removeExerciseN", { n: index + 1 })}
-                  className="min-h-11 shrink-0 rounded-md px-2 py-2 text-sm text-slate-400 transition-colors hover:bg-slate-800 hover:text-rose-300"
-                >
-                  {t("template.remove")}
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="space-y-1 text-xs text-slate-400">
+              {/* Compact single row: exercise name, target sets, target reps,
+                  and a remove button, so editing a split stays short. */}
+              <div className="flex items-end gap-2">
+                <label className="min-w-0 flex-1 space-y-1 text-xs text-slate-400">
+                  <span>{t("template.exerciseN", { n: index + 1 })}</span>
+                  <input
+                    type="text"
+                    value={exercise.exerciseName}
+                    onChange={(event) =>
+                      updateExercise(index, { exerciseName: event.target.value })
+                    }
+                    aria-label={t("template.exerciseN", { n: index + 1 })}
+                    placeholder={t("template.exerciseNamePlaceholder")}
+                    className={fieldClass}
+                  />
+                </label>
+                <label className="w-16 shrink-0 space-y-1 text-xs text-slate-400">
                   <span>{t("template.defaultSets")}</span>
                   <input
                     type="number"
@@ -188,7 +183,7 @@ export function WorkoutTemplateForm({
                     className={fieldClass}
                   />
                 </label>
-                <label className="space-y-1 text-xs text-slate-400">
+                <label className="w-16 shrink-0 space-y-1 text-xs text-slate-400">
                   <span>{t("template.targetReps")}</span>
                   <input
                     type="number"
@@ -202,6 +197,14 @@ export function WorkoutTemplateForm({
                     className={fieldClass}
                   />
                 </label>
+                <button
+                  type="button"
+                  onClick={() => removeExercise(index)}
+                  aria-label={t("template.removeExerciseN", { n: index + 1 })}
+                  className="min-h-11 shrink-0 rounded-md px-2 py-2 text-sm text-slate-400 transition-colors hover:bg-slate-800 hover:text-rose-300"
+                >
+                  {t("template.remove")}
+                </button>
               </div>
               <input
                 type="text"
@@ -237,7 +240,7 @@ export function WorkoutTemplateForm({
         <button
           type="submit"
           disabled={submitting}
-          className="min-h-11 rounded-md bg-emerald-500/90 px-3 py-2 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:opacity-50"
+          className="min-h-11 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
         >
           {isEditing ? t("action.save") : t("template.create")}
         </button>

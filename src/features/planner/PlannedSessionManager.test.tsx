@@ -88,6 +88,55 @@ describe("PlannedSessionManager", () => {
     expect(stored[0]?.plannedExercises).toBeUndefined();
   });
 
+  it("creates one session per week when weekly repeat is enabled", async () => {
+    const user = userEvent.setup();
+    const { repositories } = renderManager();
+
+    await user.click(
+      await screen.findByRole("button", { name: /new planned session/i }),
+    );
+
+    await user.type(screen.getByLabelText("Date"), "2026-03-02"); // a Monday
+    await user.type(screen.getByLabelText("Time"), "18:00");
+    await user.selectOptions(screen.getByLabelText("Sport"), "running");
+
+    await user.click(screen.getByRole("checkbox", { name: /repeat weekly/i }));
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: /number of weeks/i }),
+      "3",
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /create planned session/i }),
+    );
+
+    await waitFor(async () => {
+      const stored = await repositories.planned.list();
+      expect(stored).toHaveLength(3);
+    });
+    const dates = (await repositories.planned.list())
+      .map((s) => s.date)
+      .sort();
+    expect(dates).toEqual(["2026-03-02", "2026-03-09", "2026-03-16"]);
+  });
+
+  it("does not offer the weekly repeat control when editing an existing session", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await repositories.planned.create({
+      date: "2026-03-12",
+      time: "18:00",
+      sport: "running",
+      participants: [],
+    });
+    renderManager(repositories);
+
+    await user.click(await screen.findByRole("button", { name: /^edit$/i }));
+    expect(
+      screen.queryByRole("checkbox", { name: /repeat weekly/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("attaches a planned exercise list when the sport is strength", async () => {
     const user = userEvent.setup();
     const { repositories } = renderManager();

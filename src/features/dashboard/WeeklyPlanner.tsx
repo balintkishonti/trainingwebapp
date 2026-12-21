@@ -36,8 +36,8 @@ const PRESET_SPORTS: ReadonlyArray<{ value: string; labelKey: TranslationKey }> 
 
 const fieldClass =
   "rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm " +
-  "text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 " +
-  "focus:outline-none focus:ring-1 focus:ring-emerald-500";
+  "text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 " +
+  "focus:outline-none focus:ring-1 focus:ring-indigo-500";
 
 /** Parse a non-negative integer target from an input string, else null. */
 function parseTarget(value: string): number | null {
@@ -296,7 +296,7 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy ? t("action.saving") : t("planner.setTarget")}
         </button>

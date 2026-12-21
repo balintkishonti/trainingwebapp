@@ -16,6 +16,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { PlannedSession } from "../../domain/types";
 import type { NewPlannedSession } from "../../data/contracts";
 import { bucketByDate } from "../../domain/dates";
+import { expandRecurringSessions } from "../../domain/recurrence";
 import { usePlannedSessions } from "../../hooks";
 import { useTranslation } from "../../i18n";
 import { sportLabel } from "../../i18n/sport";
@@ -85,20 +86,30 @@ export function PlannedSessionManager() {
             templateName: values.templateName,
           });
         } else {
-          const input: NewPlannedSession = {
-            date: values.date,
-            time: values.time,
-            sport: values.sport,
-            participants: values.participants,
-            ...(values.plannedExercises
-              ? { plannedExercises: values.plannedExercises }
-              : {}),
-            ...(values.templateId ? { templateId: values.templateId } : {}),
-            ...(values.templateName
-              ? { templateName: values.templateName }
-              : {}),
-          };
-          await create(input);
+          // Expand weekly recurrence into one occurrence per week (a count of
+          // 1, the default, yields exactly the single base session). Each
+          // occurrence becomes its own PlannedSession record, independently
+          // editable, startable, and deletable afterwards.
+          const occurrences = expandRecurringSessions(
+            values.date,
+            {
+              time: values.time,
+              sport: values.sport,
+              participants: values.participants,
+              ...(values.plannedExercises
+                ? { plannedExercises: values.plannedExercises }
+                : {}),
+              ...(values.templateId ? { templateId: values.templateId } : {}),
+              ...(values.templateName
+                ? { templateName: values.templateName }
+                : {}),
+            },
+            values.repeatWeeks ?? 1,
+          );
+          for (const occurrence of occurrences) {
+            const input: NewPlannedSession = occurrence;
+            await create(input);
+          }
         }
         setEditor({ mode: "closed" });
       } finally {
@@ -145,7 +156,7 @@ export function PlannedSessionManager() {
           <button
             type="button"
             onClick={() => setEditor({ mode: "create" })}
-            className="whitespace-nowrap rounded-md bg-emerald-500/90 px-3 py-2 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400"
+            className="whitespace-nowrap rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700"
           >
             {t("planned.new")}
           </button>
@@ -235,7 +246,7 @@ export function PlannedSessionManager() {
                           onClick={() =>
                             setEditor({ mode: "start", session })
                           }
-                          className="rounded-md bg-emerald-500/90 px-2 py-1 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:opacity-50"
+                          className="rounded-md bg-indigo-600 px-2 py-1 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
                         >
                           {t("action.start")}
                         </button>

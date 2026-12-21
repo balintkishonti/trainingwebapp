@@ -363,7 +363,7 @@ export function CalendarEntryDetail({
                   type="button"
                   disabled={busy}
                   onClick={() => actions.startPlanned(entry.source)}
-                  className="mr-auto rounded-md bg-emerald-500/90 px-3 py-1.5 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:opacity-50"
+                  className="mr-auto rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {t("action.startWorkout")}
                 </button>

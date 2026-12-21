@@ -2,8 +2,8 @@
  * Shared dark-mode chart styling for the statistics view.
  *
  * Keeps Recharts colours and axis styling consistent with the app shell's
- * slate/emerald dark theme (Requirement 1.1) and avoids repeating literals
- * across the individual chart components.
+ * slate dark theme and the per-sport palette (strength = rose, running = sky,
+ * other = amber), avoiding repeated literals across the chart components.
  */
 
 /** Slate-700: grid lines and axis strokes. */
@@ -11,12 +11,18 @@ export const AXIS_COLOR = "#334155";
 /** Slate-400: axis tick and legend text. */
 export const TICK_COLOR = "#94a3b8";
 
-/** Per-sport bar colours for the weekly Session RPE Load chart. */
+/**
+ * Per-sport bar colours for the weekly Session RPE Load chart.
+ *
+ * Strength is Coral Rose (its sport colour across the app), running is sky
+ * blue, and the other-sports group uses amber; emerald is deliberately not a
+ * sport colour here because it is reserved for completion status elsewhere.
+ */
 export const SPORT_COLORS: Record<string, string> = {
-  strength: "#34d399", // emerald-400
-  running: "#60a5fa", // blue-400
+  strength: "#fb7185", // rose-400
+  running: "#38bdf8", // sky-400
   football: "#fbbf24", // amber-400
-  tennis: "#f472b6", // pink-400
+  tennis: "#fcd34d", // amber-300
 };
 
 /** Fallback palette for custom sports not in {@link SPORT_COLORS}. */
