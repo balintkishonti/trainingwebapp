@@ -14,6 +14,7 @@
 
 import { describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { RepositoriesProvider, type Repositories } from "../../hooks";
 import {
@@ -199,6 +200,113 @@ describe("CalendarView", () => {
     expect(
       screen.getByText(ENTRY_STYLES["goal-shared"].legendLabel),
     ).toBeInTheDocument();
+  });
+
+  it("opens a detail dialog with the record's data when an entry is clicked", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    const activity = await screen.findByTestId("entry-activity");
+    await user.click(activity);
+
+    const dialog = await screen.findByTestId("entry-detail");
+    // Shows the category, sport, RPE, and running distance of the activity.
+    expect(within(dialog).getByText("Completed activity")).toBeInTheDocument();
+    expect(within(dialog).getByText("Running")).toBeInTheDocument();
+    expect(within(dialog).getByText("6 / 10")).toBeInTheDocument();
+    expect(within(dialog).getByText("8 km")).toBeInTheDocument();
+  });
+
+  it("deletes the completed activity after confirmation and refreshes the grid", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    await user.click(await screen.findByTestId("entry-activity"));
+    const dialog = await screen.findByTestId("entry-detail");
+
+    // Delete requires an explicit confirmation step.
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Confirm delete" }),
+    );
+
+    // The dialog closes and the activity badge is gone from the grid.
+    await waitFor(() =>
+      expect(screen.queryByTestId("entry-detail")).not.toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId("entry-activity")).not.toBeInTheDocument(),
+    );
+    // The record was removed from the repository, not just the view.
+    expect(await repositories.activities.list()).toHaveLength(0);
+  });
+
+  it("deletes a planned session through the planned repository", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    await user.click(await screen.findByTestId("entry-planned"));
+    const dialog = await screen.findByTestId("entry-detail");
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Confirm delete" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByTestId("entry-planned")).not.toBeInTheDocument(),
+    );
+    expect(await repositories.planned.list()).toHaveLength(0);
+  });
+
+  it("deletes a goal through the goal repository", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    await user.click(await screen.findByTestId("entry-goal-shared"));
+    const dialog = await screen.findByTestId("entry-detail");
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Confirm delete" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByTestId("entry-goal-shared")).not.toBeInTheDocument(),
+    );
+    // Only the shared goal was deleted; the private one remains.
+    const remaining = await repositories.goals.list();
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0].visibility).toBe("private");
+  });
+
+  it("closes the dialog without deleting when canceled", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    await user.click(await screen.findByTestId("entry-activity"));
+    const dialog = await screen.findByTestId("entry-detail");
+
+    // Start the delete flow, then back out of it.
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    // Close the dialog entirely.
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId("entry-detail")).not.toBeInTheDocument(),
+    );
+    // Nothing was deleted.
+    expect(await repositories.activities.list()).toHaveLength(1);
+    expect(screen.getByTestId("entry-activity")).toBeInTheDocument();
   });
 
   it("renders no entry badges when there are no records", async () => {

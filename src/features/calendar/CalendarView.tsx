@@ -14,7 +14,7 @@
  * directly.
  */
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   bucketByDate,
   monthGrid,
@@ -28,6 +28,7 @@ import {
   type CalendarEntry,
 } from "./calendarItems";
 import { ENTRY_KIND_ORDER, ENTRY_STYLES } from "./entryStyles";
+import { CalendarEntryDetail } from "./CalendarEntryDetail";
 
 /** Which grid is on screen. */
 type ViewMode = "month" | "week";
@@ -50,21 +51,32 @@ const MONTH_LABELS = [
   "December",
 ];
 
-/** A single calendar entry rendered as a coloured badge. */
-function EntryBadge({ entry }: { entry: CalendarEntry }) {
+/**
+ * A single calendar entry rendered as a clickable coloured badge. Clicking it
+ * opens the detail dialog for its source record.
+ */
+function EntryBadge({
+  entry,
+  onSelect,
+}: {
+  entry: CalendarEntry;
+  onSelect(entry: CalendarEntry): void;
+}) {
   const style = ENTRY_STYLES[entry.kind];
   return (
-    <span
+    <button
+      type="button"
+      onClick={() => onSelect(entry)}
       data-testid={`entry-${entry.kind}`}
       data-entry-id={entry.id}
       title={`${style.legendLabel}: ${entry.label}`}
       className={[
-        "block truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium",
+        "block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium transition-colors hover:brightness-125 focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400",
         style.badgeClass,
       ].join(" ")}
     >
       {entry.label}
-    </span>
+    </button>
   );
 }
 
@@ -94,10 +106,18 @@ interface DayCellProps {
   inCurrentMonth: boolean;
   isToday: boolean;
   tall?: boolean;
+  onSelectEntry(entry: CalendarEntry): void;
 }
 
 /** One day cell: its day number and the entries falling on it. */
-function DayCell({ date, entries, inCurrentMonth, isToday, tall }: DayCellProps) {
+function DayCell({
+  date,
+  entries,
+  inCurrentMonth,
+  isToday,
+  tall,
+  onSelectEntry,
+}: DayCellProps) {
   return (
     <div
       data-testid="day-cell"
@@ -122,7 +142,11 @@ function DayCell({ date, entries, inCurrentMonth, isToday, tall }: DayCellProps)
       </span>
       <div className="flex flex-col gap-0.5">
         {entries.map((entry) => (
-          <EntryBadge key={`${entry.kind}-${entry.id}`} entry={entry} />
+          <EntryBadge
+            key={`${entry.kind}-${entry.id}`}
+            entry={entry}
+            onSelect={onSelectEntry}
+          />
         ))}
       </div>
     </div>
@@ -144,6 +168,8 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
     () => new Date(toIsoDateKey(initialDate ?? new Date())),
   );
 
+  const [selected, setSelected] = useState<CalendarEntry | null>(null);
+
   const activitiesQuery = useActivities();
   const plannedQuery = usePlannedSessions();
   const goalsQuery = useGoals();
@@ -151,6 +177,23 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
   const activities = activitiesQuery.data ?? [];
   const planned = plannedQuery.data ?? [];
   const goals = goalsQuery.data ?? [];
+
+  // Route a delete to the repository that owns the entry's record, then close.
+  const deleteEntry = useCallback(
+    async (entry: CalendarEntry) => {
+      switch (entry.kind) {
+        case "activity":
+          await activitiesQuery.remove(entry.id);
+          break;
+        case "planned":
+          await plannedQuery.remove(entry.id);
+          break;
+        default:
+          await goalsQuery.remove(entry.id);
+      }
+    },
+    [activitiesQuery, plannedQuery, goalsQuery],
+  );
 
   const loading =
     activitiesQuery.loading || plannedQuery.loading || goalsQuery.loading;
@@ -291,10 +334,19 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
               inCurrentMonth={mode === "week" || date.getUTCMonth() === month}
               isToday={key === todayKey}
               tall={mode === "week"}
+              onSelectEntry={setSelected}
             />
           );
         })}
       </div>
+
+      {selected && (
+        <CalendarEntryDetail
+          entry={selected}
+          onClose={() => setSelected(null)}
+          onDelete={deleteEntry}
+        />
+      )}
     </div>
   );
 }

@@ -24,8 +24,21 @@ export type CalendarEntryKind =
   | "goal-private"
   | "goal-shared";
 
-/** A record projected onto the calendar grid. Carries `date` for bucketing. */
-export interface CalendarEntry {
+/**
+ * A record projected onto the calendar grid. Carries `date` for bucketing and
+ * the full `source` record so a clicked entry can open a detail view showing
+ * every field and delete the record through the right repository.
+ */
+export type CalendarEntry =
+  | CalendarEntryBase & { kind: "activity"; source: ActivityRecord }
+  | CalendarEntryBase & { kind: "planned"; source: PlannedSession }
+  | CalendarEntryBase & {
+      kind: "goal-private" | "goal-shared";
+      source: CalendarGoal;
+    };
+
+/** Fields shared by every projected entry. */
+interface CalendarEntryBase {
   /** Stable key for list rendering. */
   id: string;
   /** ISO date the entry falls on; what {@link bucketByDate} groups by. */
@@ -46,6 +59,7 @@ export function activityToEntry(activity: ActivityRecord): CalendarEntry {
     kind: "activity",
     label: activity.sport,
     sport: activity.sport,
+    source: activity,
   };
 }
 
@@ -58,6 +72,7 @@ export function plannedToEntry(planned: PlannedSession): CalendarEntry {
     kind: "planned",
     label: `${time}${planned.sport}`.trim(),
     sport: planned.sport,
+    source: planned,
   };
 }
 
@@ -70,6 +85,7 @@ export function goalToEntry(goal: CalendarGoal): CalendarEntry {
     kind: goal.visibility === "shared" ? "goal-shared" : "goal-private",
     label: goal.title,
     sport: goal.sport,
+    source: goal,
   };
 }
 
