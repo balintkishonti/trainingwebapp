@@ -13,6 +13,7 @@
  */
 
 import { useActivities } from "../../hooks";
+import { useTranslation } from "../../i18n";
 import { WeeklyLoadChart } from "./WeeklyLoadChart";
 import { RunningTrendChart } from "./RunningTrendChart";
 import { MaxWeightChart } from "./MaxWeightChart";
@@ -40,6 +41,7 @@ function ChartCard({
 
 /** Panel showing training-trend charts built from logged activities. */
 export function StatisticsView({ now = new Date() }: { now?: Date } = {}) {
+  const { t } = useTranslation();
   const { data, loading, error } = useActivities();
   const activities = data ?? [];
 
@@ -50,31 +52,31 @@ export function StatisticsView({ now = new Date() }: { now?: Date } = {}) {
           role="alert"
           className="rounded-md bg-rose-500/10 px-3 py-2 text-sm text-rose-300"
         >
-          Could not load activities: {error.message}
+          {t("stats.loadError")}{error.message}
         </p>
       )}
 
       {loading && !data ? (
-        <p className="text-sm text-slate-400">Loading statistics…</p>
+        <p className="text-sm text-slate-400">{t("stats.loading")}</p>
       ) : (
         <>
           <ChartCard
-            title="Weekly load by sport"
-            description="Session RPE Load per sport over the last eight ISO weeks."
+            title={t("stats.weeklyLoadTitle")}
+            description={t("stats.weeklyLoadDesc")}
           >
             <WeeklyLoadChart activities={activities} now={now} />
           </ChartCard>
 
           <ChartCard
-            title="Running volume and pace"
-            description="Distance run and average pace per day over time."
+            title={t("stats.runningTrendTitle")}
+            description={t("stats.runningTrendDesc")}
           >
             <RunningTrendChart activities={activities} />
           </ChartCard>
 
           <ChartCard
-            title="Strength progression"
-            description="Maximum logged weight over time for a selected exercise."
+            title={t("stats.strengthTitle")}
+            description={t("stats.strengthDesc")}
           >
             <MaxWeightChart activities={activities} />
           </ChartCard>

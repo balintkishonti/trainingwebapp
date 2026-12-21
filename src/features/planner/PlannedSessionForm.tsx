@@ -18,13 +18,15 @@ import type {
   Sport,
   UserRef,
 } from "../../domain/types";
+import { useTranslation } from "../../i18n";
+import type { TranslationKey } from "../../i18n";
 
 /** Pre-defined sports offered as presets, plus a "custom" sentinel. */
-const PRESET_SPORTS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "strength", label: "Strength" },
-  { value: "running", label: "Running" },
-  { value: "football", label: "Football" },
-  { value: "tennis", label: "Tennis" },
+const PRESET_SPORTS: ReadonlyArray<{ value: string; labelKey: TranslationKey }> = [
+  { value: "strength", labelKey: "sport.strength" },
+  { value: "running", labelKey: "sport.running" },
+  { value: "football", labelKey: "sport.football" },
+  { value: "tennis", labelKey: "sport.tennis" },
 ];
 
 /** Sentinel option value that reveals the custom-sport text input. */
@@ -57,6 +59,8 @@ interface ExerciseDraft {
 export interface PlannedSessionFormProps {
   /** Existing session to edit; omit to create a new one. */
   initial?: PlannedSession;
+  /** Default date for a new session (e.g. the clicked calendar day). */
+  initialDate?: string;
   /** True while the parent is persisting a submit. */
   submitting?: boolean;
   onSubmit(values: PlannedSessionFormValues): void;
@@ -80,15 +84,17 @@ function toExerciseDraft(ex: PlannedExercise): ExerciseDraft {
 
 export function PlannedSessionForm({
   initial,
+  initialDate,
   submitting = false,
   onSubmit,
   onCancel,
 }: PlannedSessionFormProps) {
+  const { t } = useTranslation();
   const initialSportIsPreset =
     initial === undefined ||
     PRESET_SPORTS.some((p) => p.value === initial.sport);
 
-  const [date, setDate] = useState(initial?.date ?? "");
+  const [date, setDate] = useState(initial?.date ?? initialDate ?? "");
   const [time, setTime] = useState(initial?.time ?? "");
   const [sportChoice, setSportChoice] = useState<string>(
     initial === undefined
@@ -146,15 +152,15 @@ export function PlannedSessionForm({
     setError(null);
 
     if (date === "") {
-      setError("Choose a date before saving.");
+      setError(t("planned.errDate"));
       return;
     }
     if (time === "") {
-      setError("Choose a time before saving.");
+      setError(t("planned.errTime"));
       return;
     }
     if (resolvedSport === "") {
-      setError("Choose or enter a sport before saving.");
+      setError(t("planned.errSport"));
       return;
     }
 
@@ -190,67 +196,69 @@ export function PlannedSessionForm({
     <form
       className="space-y-5 rounded-lg border border-slate-800 bg-slate-900/60 p-4"
       onSubmit={handleSubmit}
-      aria-label={initial ? "Edit planned session" : "New planned session"}
+      aria-label={initial ? t("calendar.editPlanned") : t("calendar.newPlanned")}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Date</span>
+          <span className="font-medium text-slate-300">{t("planned.date")}</span>
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             className={fieldClass}
-            aria-label="Date"
+            aria-label={t("planned.date")}
             required
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Time</span>
+          <span className="font-medium text-slate-300">{t("planned.time")}</span>
           <input
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
             className={fieldClass}
-            aria-label="Time"
+            aria-label={t("planned.time")}
             required
           />
         </label>
       </div>
 
       <label className="space-y-1 text-sm">
-        <span className="font-medium text-slate-300">Sport</span>
+        <span className="font-medium text-slate-300">{t("planned.sport")}</span>
         <select
           value={sportChoice}
           onChange={(e) => setSportChoice(e.target.value)}
           className={fieldClass}
-          aria-label="Sport"
+          aria-label={t("planned.sport")}
         >
           {PRESET_SPORTS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {t(option.labelKey)}
             </option>
           ))}
-          <option value={CUSTOM_SPORT}>Custom sport…</option>
+          <option value={CUSTOM_SPORT}>{t("planned.customSport")}</option>
         </select>
       </label>
 
       {isCustom && (
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Custom sport name</span>
+          <span className="font-medium text-slate-300">
+            {t("planned.customSportName")}
+          </span>
           <input
             type="text"
             value={customSport}
             onChange={(e) => setCustomSport(e.target.value)}
-            placeholder="e.g. Basketball"
+            placeholder={t("planned.customSportPlaceholder")}
             className={fieldClass}
-            aria-label="Custom sport name"
+            aria-label={t("planned.customSportName")}
           />
         </label>
       )}
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium text-slate-300">
-          Participants
+          {t("planned.participants")}
         </legend>
         {participants.length > 0 && (
           <ul className="flex flex-wrap gap-2">
@@ -263,7 +271,7 @@ export function PlannedSessionForm({
                 <button
                   type="button"
                   onClick={() => removeParticipant(index)}
-                  aria-label={`Remove participant ${name}`}
+                  aria-label={t("planned.removeParticipant", { name })}
                   className="text-slate-400 transition-colors hover:text-rose-300"
                 >
                   ×
@@ -283,16 +291,16 @@ export function PlannedSessionForm({
                 addParticipant();
               }
             }}
-            placeholder="Add a participant"
+            placeholder={t("planned.addParticipant")}
             className={fieldClass}
-            aria-label="New participant name"
+            aria-label={t("planned.newParticipantName")}
           />
           <button
             type="button"
             onClick={addParticipant}
             className="whitespace-nowrap rounded-md border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
           >
-            Add
+            {t("planned.add")}
           </button>
         </div>
       </fieldset>
@@ -301,19 +309,19 @@ export function PlannedSessionForm({
         <fieldset className="space-y-3">
           <div className="flex items-center justify-between">
             <legend className="text-sm font-medium text-slate-300">
-              Planned exercises
+              {t("planned.plannedExercises")}
             </legend>
             <button
               type="button"
               onClick={addExercise}
               className="rounded-md border border-slate-700 px-3 py-1 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
             >
-              Add exercise
+              {t("planned.addExercise")}
             </button>
           </div>
           {exercises.length === 0 ? (
             <p className="text-sm italic text-slate-500">
-              No planned exercises. Add one to pre-fill the strength logger.
+              {t("planned.noExercises")}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -324,7 +332,7 @@ export function PlannedSessionForm({
                 >
                   <label className="space-y-1 text-sm">
                     <span className="text-xs text-slate-400">
-                      Exercise {index + 1}
+                      {t("planned.exercise", { n: index + 1 })}
                     </span>
                     <input
                       type="text"
@@ -332,13 +340,15 @@ export function PlannedSessionForm({
                       onChange={(e) =>
                         updateExercise(index, { exercise: e.target.value })
                       }
-                      placeholder="e.g. Squat"
+                      placeholder={t("planned.exercisePlaceholder")}
                       className={fieldClass}
-                      aria-label={`Exercise ${index + 1}`}
+                      aria-label={t("planned.exercise", { n: index + 1 })}
                     />
                   </label>
                   <label className="space-y-1 text-sm">
-                    <span className="text-xs text-slate-400">Sets</span>
+                    <span className="text-xs text-slate-400">
+                      {t("planned.sets")}
+                    </span>
                     <input
                       type="number"
                       min={0}
@@ -348,11 +358,13 @@ export function PlannedSessionForm({
                         updateExercise(index, { plannedSets: e.target.value })
                       }
                       className={`${fieldClass} w-20`}
-                      aria-label={`Exercise ${index + 1} planned sets`}
+                      aria-label={t("planned.plannedSetsAria", { n: index + 1 })}
                     />
                   </label>
                   <label className="space-y-1 text-sm">
-                    <span className="text-xs text-slate-400">Reps</span>
+                    <span className="text-xs text-slate-400">
+                      {t("planned.reps")}
+                    </span>
                     <input
                       type="number"
                       min={0}
@@ -362,16 +374,16 @@ export function PlannedSessionForm({
                         updateExercise(index, { plannedReps: e.target.value })
                       }
                       className={`${fieldClass} w-20`}
-                      aria-label={`Exercise ${index + 1} planned reps`}
+                      aria-label={t("planned.plannedRepsAria", { n: index + 1 })}
                     />
                   </label>
                   <button
                     type="button"
                     onClick={() => removeExercise(index)}
-                    aria-label={`Remove exercise ${index + 1}`}
+                    aria-label={t("planned.removeExercise", { n: index + 1 })}
                     className="rounded-md px-2 py-2 text-sm font-medium text-rose-300 transition-colors hover:bg-rose-500/10"
                   >
-                    Remove
+                    {t("planner.remove")}
                   </button>
                 </li>
               ))}
@@ -393,17 +405,17 @@ export function PlannedSessionForm({
           className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting
-            ? "Saving…"
+            ? t("action.saving")
             : initial
-              ? "Save changes"
-              : "Create planned session"}
+              ? t("action.save")
+              : t("planned.create")}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-md px-4 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100"
         >
-          Cancel
+          {t("action.cancel")}
         </button>
       </div>
     </form>

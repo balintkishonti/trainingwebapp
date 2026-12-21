@@ -17,6 +17,7 @@
 import { useRef, useState } from "react";
 import type { PortService } from "../../data/contracts";
 import { portService as defaultPortService } from "../../data/portService";
+import { useTranslation } from "../../i18n";
 
 /** Trigger a browser download of `content` as a file named `filename`. */
 function downloadFile(content: string, filename: string, mimeType: string): void {
@@ -52,6 +53,7 @@ export interface SettingsViewProps {
 
 /** Settings view exposing JSON/CSV export and validated JSON import. */
 export function SettingsView({ portService = defaultPortService }: SettingsViewProps) {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,9 +66,9 @@ export function SettingsView({ portService = defaultPortService }: SettingsViewP
     try {
       const json = await portService.exportJson();
       downloadFile(json, `${fileStem()}.json`, "application/json");
-      setStatus("Exported data as JSON.");
+      setStatus(t("settings.exportedJson"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to export data.");
+      setError(cause instanceof Error ? cause.message : t("settings.errExport"));
     } finally {
       setBusy(false);
     }
@@ -79,9 +81,9 @@ export function SettingsView({ portService = defaultPortService }: SettingsViewP
     try {
       const csv = await portService.exportActivitiesCsv();
       downloadFile(csv, `${fileStem()}-activities.csv`, "text/csv");
-      setStatus("Exported activities as CSV.");
+      setStatus(t("settings.exportedCsv"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to export activities.");
+      setError(cause instanceof Error ? cause.message : t("settings.errExportCsv"));
     } finally {
       setBusy(false);
     }
@@ -108,12 +110,10 @@ export function SettingsView({ portService = defaultPortService }: SettingsViewP
     try {
       const text = await file.text();
       await portService.importJson(text);
-      setStatus("Imported data from JSON.");
+      setStatus(t("settings.imported"));
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "The file is not a valid export document.",
+        cause instanceof Error ? cause.message : t("settings.errImport"),
       );
     } finally {
       setBusy(false);
@@ -121,14 +121,12 @@ export function SettingsView({ portService = defaultPortService }: SettingsViewP
   }
 
   return (
-    <section className="space-y-6" aria-label="Data export and import">
+    <section className="space-y-6" aria-label={t("settings.label")}>
       <div className="space-y-2">
-        <h3 className="text-lg font-semibold text-slate-100">Backup and transfer</h3>
-        <p className="text-sm text-slate-400">
-          Export all of your records as a JSON backup, export activities as a CSV
-          spreadsheet, or restore from a JSON backup you exported earlier.
-          Importing replaces your current data.
-        </p>
+        <h3 className="text-lg font-semibold text-slate-100">
+          {t("settings.heading")}
+        </h3>
+        <p className="text-sm text-slate-400">{t("settings.subtitle")}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -138,7 +136,7 @@ export function SettingsView({ portService = defaultPortService }: SettingsViewP
           onClick={handleExportJson}
           disabled={busy}
         >
-          Export JSON
+          {t("settings.exportJson")}
         </button>
         <button
           type="button"
@@ -146,7 +144,7 @@ export function SettingsView({ portService = defaultPortService }: SettingsViewP
           onClick={handleExportCsv}
           disabled={busy}
         >
-          Export activities CSV
+          {t("settings.exportCsv")}
         </button>
         <button
           type="button"
@@ -154,14 +152,14 @@ export function SettingsView({ portService = defaultPortService }: SettingsViewP
           onClick={handleChooseImport}
           disabled={busy}
         >
-          Import JSON
+          {t("settings.importJson")}
         </button>
         <input
           ref={fileInputRef}
           type="file"
           accept="application/json,.json"
           className="sr-only"
-          aria-label="Import JSON file"
+          aria-label={t("settings.importFile")}
           onChange={handleImportFile}
         />
       </div>

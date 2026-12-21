@@ -18,26 +18,28 @@ import type {
   Visibility,
 } from "../../domain/types";
 import { toIsoDateKey } from "../../domain/dates";
+import { useTranslation } from "../../i18n";
+import type { TranslationKey } from "../../i18n";
 
 /** Sports offered as presets, plus a "custom" sentinel. */
-const PRESET_SPORTS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "strength", label: "Strength" },
-  { value: "running", label: "Running" },
-  { value: "football", label: "Football" },
-  { value: "tennis", label: "Tennis" },
+const PRESET_SPORTS: ReadonlyArray<{ value: string; labelKey: TranslationKey }> = [
+  { value: "strength", labelKey: "sport.strength" },
+  { value: "running", labelKey: "sport.running" },
+  { value: "football", labelKey: "sport.football" },
+  { value: "tennis", labelKey: "sport.tennis" },
 ];
 
 /** Sentinel option value that reveals the custom-sport text input. */
 const CUSTOM_SPORT = "__custom__";
 
-const VISIBILITIES: ReadonlyArray<{ value: Visibility; label: string }> = [
-  { value: "private", label: "Private" },
-  { value: "shared", label: "Shared" },
+const VISIBILITIES: ReadonlyArray<{ value: Visibility; labelKey: TranslationKey }> = [
+  { value: "private", labelKey: "status.private" },
+  { value: "shared", labelKey: "status.shared" },
 ];
 
-const STATUSES: ReadonlyArray<{ value: GoalStatus; label: string }> = [
-  { value: "in_progress", label: "In Progress" },
-  { value: "completed", label: "Completed" },
+const STATUSES: ReadonlyArray<{ value: GoalStatus; labelKey: TranslationKey }> = [
+  { value: "in_progress", labelKey: "status.in_progress" },
+  { value: "completed", labelKey: "status.completed" },
 ];
 
 const fieldClass =
@@ -100,6 +102,7 @@ export function CalendarGoalForm({
   onSubmit,
   onCancel,
 }: CalendarGoalFormProps) {
+  const { t } = useTranslation();
   const initialSport = useMemo(() => splitSport(initial?.sport), [initial]);
 
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -146,15 +149,15 @@ export function CalendarGoalForm({
 
     const trimmedTitle = title.trim();
     if (trimmedTitle === "") {
-      setError("Enter a title before saving.");
+      setError(t("goal.errTitle"));
       return;
     }
     if (targetDate === "") {
-      setError("Choose a target date before saving.");
+      setError(t("goal.errDate"));
       return;
     }
     if (resolvedSport === "") {
-      setError("Choose or enter a sport before saving.");
+      setError(t("goal.errSport"));
       return;
     }
 
@@ -188,104 +191,106 @@ export function CalendarGoalForm({
     <form
       className="space-y-5 rounded-lg border border-slate-800 bg-slate-900/60 p-4"
       onSubmit={handleSubmit}
-      aria-label={initial ? "Edit calendar goal" : "New calendar goal"}
+      aria-label={initial ? t("calendar.editGoalModal") : t("calendar.newGoalModal")}
     >
       <label className="block space-y-1 text-sm">
-        <span className="font-medium text-slate-300">Title</span>
+        <span className="font-medium text-slate-300">{t("goal.fieldTitle")}</span>
         <input
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="e.g. Run a sub-45 10K"
+          placeholder={t("goal.titlePlaceholder")}
           className={fieldClass}
-          aria-label="Title"
+          aria-label={t("goal.fieldTitle")}
           required
         />
       </label>
 
       <label className="block space-y-1 text-sm">
-        <span className="font-medium text-slate-300">Description / target</span>
+        <span className="font-medium text-slate-300">{t("goal.descTarget")}</span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="optional"
+          placeholder={t("common.optional")}
           rows={2}
           className={fieldClass}
-          aria-label="Description or target"
+          aria-label={t("goal.descAria")}
         />
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Target date</span>
+          <span className="font-medium text-slate-300">{t("goal.targetDate")}</span>
           <input
             type="date"
             value={targetDate}
             onChange={(e) => setTargetDate(e.target.value)}
             className={fieldClass}
-            aria-label="Target date"
+            aria-label={t("goal.targetDate")}
             required
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Sport</span>
+          <span className="font-medium text-slate-300">{t("goal.sport")}</span>
           <select
             value={sportChoice}
             onChange={(e) => setSportChoice(e.target.value)}
             className={fieldClass}
-            aria-label="Sport"
+            aria-label={t("goal.sport")}
           >
             {PRESET_SPORTS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
-            <option value={CUSTOM_SPORT}>Custom sport…</option>
+            <option value={CUSTOM_SPORT}>{t("goal.customSport")}</option>
           </select>
         </label>
       </div>
 
       {isCustom && (
         <label className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Custom sport name</span>
+          <span className="font-medium text-slate-300">
+            {t("goal.customSportName")}
+          </span>
           <input
             type="text"
             value={customSport}
             onChange={(e) => setCustomSport(e.target.value)}
-            placeholder="e.g. Cycling"
+            placeholder={t("goal.customSportPlaceholder")}
             className={fieldClass}
-            aria-label="Custom sport name"
+            aria-label={t("goal.customSportName")}
           />
         </label>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Visibility</span>
+          <span className="font-medium text-slate-300">{t("goal.visibility")}</span>
           <select
             value={visibility}
             onChange={(e) => setVisibility(e.target.value as Visibility)}
             className={fieldClass}
-            aria-label="Visibility"
+            aria-label={t("goal.visibility")}
           >
             {VISIBILITIES.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Status</span>
+          <span className="font-medium text-slate-300">{t("goal.status")}</span>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as GoalStatus)}
             className={fieldClass}
-            aria-label="Status"
+            aria-label={t("goal.status")}
           >
             {STATUSES.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
@@ -295,11 +300,11 @@ export function CalendarGoalForm({
       {visibility === "shared" && (
         <fieldset className="space-y-2 rounded-md border border-slate-800 p-3">
           <legend className="px-1 text-sm font-medium text-slate-300">
-            Participants
+            {t("goal.participants")}
           </legend>
           {participants.length === 0 ? (
             <p className="text-sm italic text-slate-500">
-              No participants yet. Add people who can view or take part in this goal.
+              {t("goal.participantsEmpty")}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -313,17 +318,17 @@ export function CalendarGoalForm({
                         userName: e.target.value,
                       })
                     }
-                    placeholder="Name"
+                    placeholder={t("goal.participantName")}
                     className={fieldClass}
-                    aria-label={`Participant ${index + 1} name`}
+                    aria-label={t("goal.participantNameAria", { n: index + 1 })}
                   />
                   <button
                     type="button"
                     onClick={() => removeParticipant(participant.key)}
                     className="shrink-0 rounded-md px-2 py-1 text-sm font-medium text-rose-300 transition-colors hover:bg-rose-500/10"
-                    aria-label={`Remove participant ${index + 1}`}
+                    aria-label={t("goal.removeParticipant", { n: index + 1 })}
                   >
-                    Remove
+                    {t("planner.remove")}
                   </button>
                 </li>
               ))}
@@ -334,7 +339,7 @@ export function CalendarGoalForm({
             onClick={addParticipant}
             className="rounded-md px-2 py-1 text-sm font-medium text-emerald-300 transition-colors hover:bg-emerald-500/10"
           >
-            Add participant
+            {t("goal.addParticipant")}
           </button>
         </fieldset>
       )}
@@ -351,7 +356,11 @@ export function CalendarGoalForm({
           disabled={submitting}
           className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {submitting ? "Saving…" : initial ? "Save changes" : "Create goal"}
+          {submitting
+            ? t("action.saving")
+            : initial
+              ? t("action.save")
+              : t("goal.create")}
         </button>
         <button
           type="button"
@@ -359,7 +368,7 @@ export function CalendarGoalForm({
           disabled={submitting}
           className="rounded-md px-4 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 disabled:opacity-50"
         >
-          Cancel
+          {t("action.cancel")}
         </button>
       </div>
     </form>

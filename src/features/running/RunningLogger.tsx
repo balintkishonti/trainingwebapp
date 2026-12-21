@@ -17,12 +17,14 @@ import type { RunType } from "../../domain/types";
 import { computePace } from "../../domain/pace";
 import { toIsoDateKey } from "../../domain/dates";
 import { useActivities } from "../../hooks";
+import { useTranslation } from "../../i18n";
+import type { TranslationKey } from "../../i18n";
 
 /** Run-type options offered in the selector. */
-const RUN_TYPES: ReadonlyArray<{ value: RunType; label: string }> = [
-  { value: "base", label: "Base" },
-  { value: "tempo", label: "Tempo" },
-  { value: "interval", label: "Interval" },
+const RUN_TYPES: ReadonlyArray<{ value: RunType; labelKey: TranslationKey }> = [
+  { value: "base", labelKey: "runType.base" },
+  { value: "tempo", labelKey: "runType.tempo" },
+  { value: "interval", labelKey: "runType.interval" },
 ];
 
 /** Parse a non-negative finite number from an input string, else null. */
@@ -65,6 +67,7 @@ export interface RunningLoggerProps {
  * Form to log a running session and save it as an {@link ActivityRecord}.
  */
 export function RunningLogger({ initialDate }: RunningLoggerProps) {
+  const { t } = useTranslation();
   const defaultDate = initialDate ?? toIsoDateKey(new Date());
 
   const { create } = useActivities({ sport: "running" });
@@ -105,11 +108,11 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
     setError(null);
 
     if (date === "") {
-      setError("Choose a date before saving.");
+      setError(t("running.errDate"));
       return;
     }
     if (distance === null) {
-      setError("Enter a distance in kilometres before saving.");
+      setError(t("running.errDistance"));
       return;
     }
 
@@ -132,19 +135,17 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
       setSavedCount((n) => n + 1);
       resetForm();
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Failed to save the run.",
-      );
+      setError(cause instanceof Error ? cause.message : t("running.errSave"));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <form className="space-y-6" onSubmit={handleSave} aria-label="Running logger">
+    <form className="space-y-6" onSubmit={handleSave} aria-label={t("running.label")}>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Date</span>
+          <span className="font-medium text-slate-300">{t("running.date")}</span>
           <input
             type="date"
             value={date}
@@ -154,7 +155,9 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Distance (km)</span>
+          <span className="font-medium text-slate-300">
+            {t("running.distance")}
+          </span>
           <input
             type="number"
             inputMode="decimal"
@@ -162,18 +165,20 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
             step="any"
             value={distanceKm}
             onChange={(e) => setDistanceKm(e.target.value)}
-            placeholder="e.g. 10"
+            placeholder={t("running.distancePlaceholder")}
             className={fieldClass}
-            aria-label="Distance in kilometres"
+            aria-label={t("running.distanceAria")}
           />
         </label>
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-slate-300">Duration</legend>
+        <legend className="text-sm font-medium text-slate-300">
+          {t("running.duration")}
+        </legend>
         <div className="grid grid-cols-3 gap-3">
           <label className="space-y-1 text-sm">
-            <span className="text-xs text-slate-400">Hours</span>
+            <span className="text-xs text-slate-400">{t("running.hours")}</span>
             <input
               type="number"
               inputMode="numeric"
@@ -182,11 +187,11 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
               onChange={(e) => setHours(e.target.value)}
               placeholder="0"
               className={fieldClass}
-              aria-label="Duration hours"
+              aria-label={t("running.hoursAria")}
             />
           </label>
           <label className="space-y-1 text-sm">
-            <span className="text-xs text-slate-400">Minutes</span>
+            <span className="text-xs text-slate-400">{t("running.minutes")}</span>
             <input
               type="number"
               inputMode="numeric"
@@ -196,11 +201,11 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
               onChange={(e) => setMinutes(e.target.value)}
               placeholder="0"
               className={fieldClass}
-              aria-label="Duration minutes"
+              aria-label={t("running.minutesAria")}
             />
           </label>
           <label className="space-y-1 text-sm">
-            <span className="text-xs text-slate-400">Seconds</span>
+            <span className="text-xs text-slate-400">{t("running.seconds")}</span>
             <input
               type="number"
               inputMode="numeric"
@@ -210,7 +215,7 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
               onChange={(e) => setSeconds(e.target.value)}
               placeholder="0"
               className={fieldClass}
-              aria-label="Duration seconds"
+              aria-label={t("running.secondsAria")}
             />
           </label>
         </div>
@@ -218,22 +223,22 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Run type</span>
+          <span className="font-medium text-slate-300">{t("running.runType")}</span>
           <select
             value={runType}
             onChange={(e) => setRunType(e.target.value as RunType)}
             className={fieldClass}
-            aria-label="Run type"
+            aria-label={t("running.runType")}
           >
             {RUN_TYPES.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">RPE (1–10)</span>
+          <span className="font-medium text-slate-300">{t("running.rpe")}</span>
           <input
             type="number"
             inputMode="numeric"
@@ -241,7 +246,7 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
             max={10}
             value={rpe}
             onChange={(e) => setRpe(e.target.value)}
-            placeholder="optional"
+            placeholder={t("common.optional")}
             className={fieldClass}
           />
         </label>
@@ -252,11 +257,11 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
         aria-live="polite"
       >
         <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-          Average pace
+          {t("running.avgPace")}
         </p>
         {pace === null ? (
           <p className="mt-1 text-sm text-slate-500" data-testid="pace-value">
-            Pace unavailable
+            {t("running.paceUnavailable")}
           </p>
         ) : (
           <p
@@ -276,7 +281,7 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
 
       {savedCount > 0 && !error && (
         <p role="status" className="text-sm text-emerald-400">
-          Running session saved.
+          {t("running.saved")}
         </p>
       )}
 
@@ -286,7 +291,7 @@ export function RunningLogger({ initialDate }: RunningLoggerProps) {
           disabled={!canSave}
           className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Save run"}
+          {saving ? t("action.saving") : t("running.save")}
         </button>
       </div>
     </form>

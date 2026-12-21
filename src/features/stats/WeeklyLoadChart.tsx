@@ -21,6 +21,8 @@ import {
 import type { ActivityRecord } from "../../domain/types";
 import { weeklyLoadBySport } from "../../domain/aggregations";
 import { formatIsoWeek, isoWeekOf } from "../../domain/dates";
+import { useTranslation } from "../../i18n";
+import { sportLabel } from "../../i18n/sport";
 import { AXIS_COLOR, TICK_COLOR, TOOLTIP_STYLE, colorForSport } from "./chartTheme";
 
 /** Number of trailing ISO weeks to chart. */
@@ -39,6 +41,7 @@ export interface WeeklyLoadChartProps {
  * Stacked bar chart of weekly Session RPE Load, one stack segment per sport.
  */
 export function WeeklyLoadChart({ activities, now = new Date() }: WeeklyLoadChartProps) {
+  const { t } = useTranslation();
   const { rows, sports } = useMemo(() => {
     // The last WEEKS_TO_SHOW ISO weeks, oldest first.
     const weeks = Array.from({ length: WEEKS_TO_SHOW }, (_, i) => {
@@ -62,8 +65,7 @@ export function WeeklyLoadChart({ activities, now = new Date() }: WeeklyLoadChar
   if (sports.length === 0) {
     return (
       <p className="rounded-md border border-dashed border-slate-700 px-3 py-8 text-center text-sm text-slate-400">
-        No activity in the last {WEEKS_TO_SHOW} weeks yet. Log a session to see
-        your weekly load.
+        {t("stats.weeklyLoadEmpty", { n: WEEKS_TO_SHOW })}
       </p>
     );
   }
@@ -82,7 +84,7 @@ export function WeeklyLoadChart({ activities, now = new Date() }: WeeklyLoadChar
               key={sport}
               dataKey={sport}
               stackId="load"
-              name={sport}
+              name={sportLabel(t, sport)}
               fill={colorForSport(sport, index)}
             />
           ))}

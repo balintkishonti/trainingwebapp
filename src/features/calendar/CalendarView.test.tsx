@@ -299,7 +299,7 @@ describe("CalendarView", () => {
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     // Close the dialog entirely.
-    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await user.click(within(dialog).getByRole("button", { name: "Close dialog" }));
 
     await waitFor(() =>
       expect(screen.queryByTestId("entry-detail")).not.toBeInTheDocument(),
@@ -307,6 +307,124 @@ describe("CalendarView", () => {
     // Nothing was deleted.
     expect(await repositories.activities.list()).toHaveLength(1);
     expect(screen.getByTestId("entry-activity")).toBeInTheDocument();
+  });
+
+  it("marks a planned session complete: creates an activity and drops the plan", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    await user.click(await screen.findByTestId("entry-planned"));
+    const dialog = await screen.findByTestId("entry-detail");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Mark as Completed" }),
+    );
+
+    // The blue planned badge is replaced by a green completed one on the same
+    // date (2026-03-12), and the plan is gone from its repository.
+    await waitFor(() =>
+      expect(screen.queryByTestId("entry-planned")).not.toBeInTheDocument(),
+    );
+    expect(await repositories.planned.list()).toHaveLength(0);
+
+    const activities = await repositories.activities.list();
+    const fromPlan = activities.find((a) => a.date === "2026-03-12");
+    expect(fromPlan).toBeDefined();
+    expect(fromPlan?.sport).toBe("strength");
+    // Default 60-minute duration applies when the plan carries none.
+    expect(fromPlan?.durationMin).toBe(60);
+    expect(fromPlan?.sourcePlannedId).toBeDefined();
+  });
+
+  it("edits a completed activity's duration and RPE from the detail dialog", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    await user.click(await screen.findByTestId("entry-activity"));
+    const dialog = await screen.findByTestId("entry-detail");
+    await user.click(within(dialog).getByRole("button", { name: "Edit" }));
+
+    const duration = within(dialog).getByLabelText("Duration in minutes");
+    await user.clear(duration);
+    await user.type(duration, "55");
+    const rpe = within(dialog).getByLabelText("RPE");
+    await user.clear(rpe);
+    await user.type(rpe, "8");
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId("entry-detail")).not.toBeInTheDocument(),
+    );
+    const activities = await repositories.activities.list();
+    expect(activities[0].durationMin).toBe(55);
+    expect(activities[0].rpe).toBe(8);
+  });
+
+  it("toggles a goal's status from the detail dialog", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await seedAllFourKinds(repositories);
+    renderCalendar(repositories);
+
+    await user.click(await screen.findByTestId("entry-goal-private"));
+    const dialog = await screen.findByTestId("entry-detail");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Mark as Completed" }),
+    );
+
+    await waitFor(async () => {
+      const goals = await repositories.goals.list();
+      const privateGoal = goals.find((g) => g.visibility === "private");
+      expect(privateGoal?.status).toBe("completed");
+    });
+  });
+
+  it("opens a quick-add chooser when an empty day cell is clicked", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    renderCalendar(repositories);
+
+    await screen.findByTestId("calendar-heading");
+    // Click the add affordance of a day with no entries.
+    await user.click(screen.getByRole("button", { name: "Add on 2026-03-05" }));
+
+    const modal = await screen.findByTestId("calendar-modal");
+    expect(
+      within(modal).getByRole("button", { name: "+ Planned session" }),
+    ).toBeInTheDocument();
+    expect(
+      within(modal).getByRole("button", { name: "+ Calendar goal" }),
+    ).toBeInTheDocument();
+  });
+
+  it("creates a planned session for the clicked date via quick-add", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    renderCalendar(repositories);
+
+    await screen.findByTestId("calendar-heading");
+    await user.click(screen.getByRole("button", { name: "Add on 2026-03-05" }));
+    await user.click(
+      await screen.findByRole("button", { name: "+ Planned session" }),
+    );
+
+    // The form opens with the date pre-filled; fill the required time and save.
+    const form = await screen.findByTestId("calendar-modal");
+    expect(within(form).getByLabelText("Date")).toHaveValue("2026-03-05");
+    await user.type(within(form).getByLabelText("Time"), "07:30");
+    await user.click(
+      within(form).getByRole("button", { name: "Create planned session" }),
+    );
+
+    await waitFor(async () => {
+      const sessions = await repositories.planned.list();
+      expect(sessions).toHaveLength(1);
+      expect(sessions[0].date).toBe("2026-03-05");
+      expect(sessions[0].time).toBe("07:30");
+    });
   });
 
   it("renders no entry badges when there are no records", async () => {

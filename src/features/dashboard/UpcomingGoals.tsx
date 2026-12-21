@@ -18,10 +18,13 @@ import type { CalendarGoal } from "../../domain/types";
 import { useGoals } from "../../hooks";
 import { upcomingGoals } from "../../domain/upcomingGoals";
 import { goalCountdownDays, isOverdue } from "../../domain/goalCountdown";
+import { useTranslation } from "../../i18n";
+import type { TranslateFn } from "../../i18n";
+import { sportLabel } from "../../i18n/sport";
 
 /** Human-readable label for a goal status. */
-function statusLabel(status: CalendarGoal["status"]): string {
-  return status === "completed" ? "Completed" : "In Progress";
+function statusLabel(t: TranslateFn, status: CalendarGoal["status"]): string {
+  return status === "completed" ? t("status.completed") : t("status.in_progress");
 }
 
 /**
@@ -30,16 +33,19 @@ function statusLabel(status: CalendarGoal["status"]): string {
  * @param days - Whole-day difference from now to the target (negative = past).
  * @returns A short phrase such as "in 3 days", "today", or "2 days ago".
  */
-function countdownLabel(days: number): string {
-  if (days === 0) return "today";
-  if (days === 1) return "in 1 day";
-  if (days > 1) return `in ${days} days`;
+function countdownLabel(t: TranslateFn, days: number): string {
+  if (days === 0) return t("dash.upcoming.today");
+  if (days === 1) return t("dash.upcoming.in1Day");
+  if (days > 1) return t("dash.upcoming.inDays", { n: days });
   const overdueBy = Math.abs(days);
-  return overdueBy === 1 ? "1 day ago" : `${overdueBy} days ago`;
+  return overdueBy === 1
+    ? t("dash.upcoming.dayAgo")
+    : t("dash.upcoming.daysAgo", { n: overdueBy });
 }
 
 /** Panel listing upcoming calendar goals with countdowns and overdue flags. */
 export function UpcomingGoals({ now = new Date() }: { now?: Date } = {}) {
+  const { t } = useTranslation();
   const { data, loading, error } = useGoals();
 
   // Only surface goals that are still open, ordered by target date (5.1).
@@ -55,11 +61,9 @@ export function UpcomingGoals({ now = new Date() }: { now?: Date } = {}) {
           id="upcoming-goals-heading"
           className="text-lg font-semibold text-slate-100"
         >
-          Upcoming Goals
+          {t("dash.upcoming.title")}
         </h3>
-        <p className="text-sm text-slate-400">
-          Open milestones ordered by target date.
-        </p>
+        <p className="text-sm text-slate-400">{t("dash.upcoming.subtitle")}</p>
       </div>
 
       {error && (
@@ -67,15 +71,16 @@ export function UpcomingGoals({ now = new Date() }: { now?: Date } = {}) {
           role="alert"
           className="rounded-md bg-rose-500/10 px-3 py-2 text-sm text-rose-300"
         >
-          Could not load goals: {error.message}
+          {t("dash.upcoming.loadError")}
+          {error.message}
         </p>
       )}
 
       {loading && !data ? (
-        <p className="text-sm text-slate-400">Loading goals…</p>
+        <p className="text-sm text-slate-400">{t("dash.upcoming.loading")}</p>
       ) : goals.length === 0 ? (
         <p className="rounded-md border border-dashed border-slate-700 px-3 py-6 text-center text-sm text-slate-400">
-          No upcoming goals. Create one on the calendar to track a milestone.
+          {t("dash.upcoming.empty")}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -92,16 +97,17 @@ export function UpcomingGoals({ now = new Date() }: { now?: Date } = {}) {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium text-slate-100">{goal.title}</p>
                       <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300">
-                        {statusLabel(goal.status)}
+                        {statusLabel(t, goal.status)}
                       </span>
                       {overdue && (
                         <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-xs font-medium text-rose-300">
-                          Overdue
+                          {t("status.overdue")}
                         </span>
                       )}
                     </div>
                     <p className="mt-1 text-sm text-slate-400">
-                      {goal.sport} · due {goal.targetDate}
+                      {sportLabel(t, goal.sport)} · {t("goal.dueLabel")}{" "}
+                      {goal.targetDate}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
@@ -111,9 +117,14 @@ export function UpcomingGoals({ now = new Date() }: { now?: Date } = {}) {
                         overdue ? "text-rose-300" : "text-slate-200",
                       ].join(" ")}
                     >
-                      {days} {Math.abs(days) === 1 ? "day" : "days"}
+                      {days}{" "}
+                      {Math.abs(days) === 1
+                        ? t("dash.upcoming.day")
+                        : t("dash.upcoming.days")}
                     </p>
-                    <p className="text-xs text-slate-500">{countdownLabel(days)}</p>
+                    <p className="text-xs text-slate-500">
+                      {countdownLabel(t, days)}
+                    </p>
                   </div>
                 </div>
               </li>

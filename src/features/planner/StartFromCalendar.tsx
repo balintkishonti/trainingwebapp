@@ -27,6 +27,8 @@ import type {
 import { plannedToActive } from "../../domain/plannedToActive";
 import { LOCAL_USER } from "../../data/identity";
 import { useActivities } from "../../hooks";
+import { useTranslation } from "../../i18n";
+import { sportLabel } from "../../i18n/sport";
 
 /** A set being edited: numeric inputs are held as strings until parsed. */
 interface DraftSet {
@@ -118,11 +120,6 @@ function toExerciseLogs(exercises: DraftExercise[]): ExerciseLog[] {
   return logs;
 }
 
-/** Capitalize a sport label for display. */
-function sportLabel(sport: string): string {
-  return sport.length > 0 ? sport[0].toUpperCase() + sport.slice(1) : sport;
-}
-
 /** Human-readable date label for an ISO date key. */
 function formatDate(isoKey: string): string {
   const date = new Date(`${isoKey}T00:00:00Z`);
@@ -158,6 +155,8 @@ function ParticipantLog({
   exercises: DraftExercise[];
   onChange: (next: DraftExercise[]) => void;
 }) {
+  const { t } = useTranslation();
+
   function updateExercise(id: string, patch: Partial<DraftExercise>) {
     onChange(
       exercises.map((ex) => (ex.id === id ? { ...ex, ...patch } : ex)),
@@ -224,7 +223,7 @@ function ParticipantLog({
             <div className="flex items-end gap-3">
               <label className="flex-1 space-y-1 text-sm">
                 <span className="font-medium text-slate-300">
-                  Exercise {index + 1}
+                  {t("start.exercise", { n: index + 1 })}
                 </span>
                 <input
                   type="text"
@@ -232,9 +231,9 @@ function ParticipantLog({
                   onChange={(e) =>
                     updateExercise(exercise.id, { name: e.target.value })
                   }
-                  placeholder="e.g. Squat"
+                  placeholder={t("start.exercisePlaceholder")}
                   className={fieldClass}
-                  aria-label={`Exercise ${index + 1} name`}
+                  aria-label={t("start.exerciseName", { n: index + 1 })}
                 />
               </label>
               {exercises.length > 1 && (
@@ -242,9 +241,9 @@ function ParticipantLog({
                   type="button"
                   onClick={() => removeExercise(exercise.id)}
                   className="rounded-md px-2 py-2 text-sm text-slate-400 hover:bg-slate-800 hover:text-rose-300"
-                  aria-label={`Remove exercise ${index + 1}`}
+                  aria-label={t("start.removeExercise", { n: index + 1 })}
                 >
-                  Remove
+                  {t("template.remove")}
                 </button>
               )}
             </div>
@@ -253,7 +252,7 @@ function ParticipantLog({
               {exercise.sets.map((set, setIndex) => (
                 <li key={set.id} className="flex items-center gap-2">
                   <span className="w-12 shrink-0 text-xs text-slate-500">
-                    Set {setIndex + 1}
+                    {t("start.set", { n: setIndex + 1 })}
                   </span>
                   <input
                     type="number"
@@ -266,9 +265,12 @@ function ParticipantLog({
                         weightKg: e.target.value,
                       })
                     }
-                    placeholder="kg"
+                    placeholder={t("strength.weightPlaceholder")}
                     className={fieldClass}
-                    aria-label={`Exercise ${index + 1} set ${setIndex + 1} weight in kilograms`}
+                    aria-label={t("strength.setWeightAria", {
+                      n: index + 1,
+                      s: setIndex + 1,
+                    })}
                   />
                   <input
                     type="number"
@@ -278,16 +280,22 @@ function ParticipantLog({
                     onChange={(e) =>
                       updateSet(exercise.id, set.id, { reps: e.target.value })
                     }
-                    placeholder="reps"
+                    placeholder={t("strength.repsPlaceholder")}
                     className={fieldClass}
-                    aria-label={`Exercise ${index + 1} set ${setIndex + 1} reps`}
+                    aria-label={t("strength.setRepsAria", {
+                      n: index + 1,
+                      s: setIndex + 1,
+                    })}
                   />
                   {exercise.sets.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeSet(exercise.id, set.id)}
                       className="shrink-0 rounded-md px-2 py-2 text-xs text-slate-400 hover:bg-slate-800 hover:text-rose-300"
-                      aria-label={`Remove exercise ${index + 1} set ${setIndex + 1}`}
+                      aria-label={t("strength.removeSet", {
+                        n: index + 1,
+                        s: setIndex + 1,
+                      })}
                     >
                       ✕
                     </button>
@@ -301,7 +309,7 @@ function ParticipantLog({
               onClick={() => addSet(exercise.id)}
               className="mt-3 rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
             >
-              + Add set
+              {t("start.addSet")}
             </button>
           </li>
         ))}
@@ -312,7 +320,7 @@ function ParticipantLog({
         onClick={addExercise}
         className="rounded-md border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
       >
-        + Add exercise
+        {t("start.addExercise")}
       </button>
     </div>
   );
@@ -344,6 +352,7 @@ export function StartFromCalendar({
   onSaved,
   onCancel,
 }: StartFromCalendarProps) {
+  const { t } = useTranslation();
   const { create } = useActivities();
 
   // Seed state once from the pure transform (Requirements 9.1, 9.2).
@@ -404,9 +413,7 @@ export function StartFromCalendar({
 
     const logs = toExerciseLogs(logsByUser[recorderKey] ?? []);
     if (logs.length === 0) {
-      setError(
-        "Add at least one exercise with a valid set before saving.",
-      );
+      setError(t("start.errExercise"));
       return;
     }
 
@@ -429,7 +436,7 @@ export function StartFromCalendar({
       onSaved?.();
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "Failed to save the session.",
+        cause instanceof Error ? cause.message : t("start.errSave"),
       );
     } finally {
       setSaving(false);
@@ -443,34 +450,34 @@ export function StartFromCalendar({
     <form
       className="space-y-6"
       onSubmit={handleSave}
-      aria-label="Start planned session"
+      aria-label={t("start.label")}
     >
       <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
         <p className="text-sm font-medium text-slate-100">
-          {sportLabel(draft.sport)} · {formatDate(draft.date)}
+          {sportLabel(t, draft.sport)} · {formatDate(draft.date)}
         </p>
         {isShared && (
           <p className="mt-1 text-sm text-slate-400">
-            Shared session · {loggers.map((u) => u.userName).join(", ")}
+            {t("start.shared")}{loggers.map((u) => u.userName).join(", ")}
           </p>
         )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Duration (min)</span>
+          <span className="font-medium text-slate-300">{t("start.duration")}</span>
           <input
             type="number"
             inputMode="numeric"
             min={0}
             value={durationMin}
             onChange={(e) => setDurationMin(e.target.value)}
-            placeholder="e.g. 60"
+            placeholder={t("start.durationPlaceholder")}
             className={fieldClass}
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">RPE (1–10)</span>
+          <span className="font-medium text-slate-300">{t("start.rpe")}</span>
           <input
             type="number"
             inputMode="numeric"
@@ -478,7 +485,7 @@ export function StartFromCalendar({
             max={10}
             value={rpe}
             onChange={(e) => setRpe(e.target.value)}
-            placeholder="optional"
+            placeholder={t("common.optional")}
             className={fieldClass}
           />
         </label>
@@ -489,7 +496,7 @@ export function StartFromCalendar({
           <div
             className="flex flex-wrap gap-1 rounded-md border border-slate-700 p-0.5"
             role="tablist"
-            aria-label="Participant logs"
+            aria-label={t("start.participantLogs")}
           >
             {loggers.map((user) => {
               const key = participantKey(user);
@@ -509,7 +516,7 @@ export function StartFromCalendar({
                   ].join(" ")}
                 >
                   {user.userName}
-                  {key === recorderKey ? " (you)" : ""}
+                  {key === recorderKey ? t("start.you") : ""}
                 </button>
               );
             })}
@@ -517,7 +524,7 @@ export function StartFromCalendar({
 
           <div
             role="tabpanel"
-            aria-label={`${activeUser.userName} log`}
+            aria-label={`${activeUser.userName}${t("start.logSuffix")}`}
             className="space-y-4"
           >
             <ParticipantLog
@@ -543,7 +550,7 @@ export function StartFromCalendar({
 
       {saved && !error && (
         <p role="status" className="text-sm text-emerald-400">
-          Session saved.
+          {t("start.saved")}
         </p>
       )}
 
@@ -553,7 +560,7 @@ export function StartFromCalendar({
           disabled={!canSave}
           className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Save session"}
+          {saving ? t("action.saving") : t("start.save")}
         </button>
         {onCancel && (
           <button
@@ -561,7 +568,7 @@ export function StartFromCalendar({
             onClick={onCancel}
             className="rounded-md border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800"
           >
-            Cancel
+            {t("action.cancel")}
           </button>
         )}
       </div>

@@ -17,6 +17,8 @@ import type { PlannedSession } from "../../domain/types";
 import type { NewPlannedSession } from "../../data/contracts";
 import { bucketByDate } from "../../domain/dates";
 import { usePlannedSessions } from "../../hooks";
+import { useTranslation } from "../../i18n";
+import { sportLabel } from "../../i18n/sport";
 import {
   PlannedSessionForm,
   type PlannedSessionFormValues,
@@ -46,12 +48,8 @@ function formatDateHeading(isoKey: string): string {
   });
 }
 
-/** Capitalize a sport label for display. */
-function sportLabel(sport: string): string {
-  return sport.length > 0 ? sport[0].toUpperCase() + sport.slice(1) : sport;
-}
-
 export function PlannedSessionManager() {
+  const { t } = useTranslation();
   const { data, loading, error, create, update, remove } = usePlannedSessions();
   const [editor, setEditor] = useState<EditorState>({ mode: "closed" });
   const [busy, setBusy] = useState(false);
@@ -107,7 +105,10 @@ export function PlannedSessionManager() {
   const handleDelete = useCallback(
     async (session: PlannedSession) => {
       const confirmed = window.confirm(
-        `Delete the ${sportLabel(session.sport)} session planned for ${formatDateHeading(session.date)}? This cannot be undone.`,
+        t("planned.confirmDelete", {
+          sport: sportLabel(t, session.sport),
+          date: formatDateHeading(session.date),
+        }),
       );
       if (!confirmed) return;
       setBusy(true);
@@ -122,7 +123,7 @@ export function PlannedSessionManager() {
         setBusy(false);
       }
     },
-    [remove],
+    [remove, t],
   );
 
   return (
@@ -130,11 +131,9 @@ export function PlannedSessionManager() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 id="planner-heading" className="text-lg font-semibold text-slate-100">
-            Planned Sessions
+            {t("planned.title")}
           </h3>
-          <p className="text-sm text-slate-400">
-            Schedule future workouts with a date, time, sport, and participants.
-          </p>
+          <p className="text-sm text-slate-400">{t("planned.subtitle")}</p>
         </div>
         {editor.mode === "closed" && (
           <button
@@ -142,7 +141,7 @@ export function PlannedSessionManager() {
             onClick={() => setEditor({ mode: "create" })}
             className="whitespace-nowrap rounded-md bg-emerald-500/90 px-3 py-2 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400"
           >
-            New planned session
+            {t("planned.new")}
           </button>
         )}
       </div>
@@ -168,15 +167,16 @@ export function PlannedSessionManager() {
 
       {error && (
         <p role="alert" className="rounded-md bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          Could not load planned sessions: {error.message}
+          {t("planned.loadError")}
+          {error.message}
         </p>
       )}
 
       {loading && !data ? (
-        <p className="text-sm text-slate-400">Loading planned sessions…</p>
+        <p className="text-sm text-slate-400">{t("planned.loading")}</p>
       ) : groups.length === 0 ? (
         <p className="rounded-md border border-dashed border-slate-700 px-3 py-6 text-center text-sm text-slate-400">
-          No planned sessions yet. Create one to schedule a future workout.
+          {t("planned.empty")}
         </p>
       ) : (
         <div className="space-y-5">
@@ -197,11 +197,11 @@ export function PlannedSessionManager() {
                           <span className="tabular-nums text-slate-300">
                             {session.time}
                           </span>{" "}
-                          · {sportLabel(session.sport)}
+                          · {sportLabel(t, session.sport)}
                         </p>
                         {session.participants.length > 0 && (
                           <p className="mt-1 text-sm text-slate-400">
-                            With{" "}
+                            {t("planned.withPrefix")}
                             {session.participants
                               .map((p) => p.userName)
                               .join(", ")}
@@ -228,7 +228,7 @@ export function PlannedSessionManager() {
                           }
                           className="rounded-md bg-emerald-500/90 px-2 py-1 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:opacity-50"
                         >
-                          Start
+                          {t("action.start")}
                         </button>
                         <button
                           type="button"
@@ -238,7 +238,7 @@ export function PlannedSessionManager() {
                           }
                           className="rounded-md px-2 py-1 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100 disabled:opacity-50"
                         >
-                          Edit
+                          {t("action.edit")}
                         </button>
                         <button
                           type="button"
@@ -246,7 +246,7 @@ export function PlannedSessionManager() {
                           onClick={() => handleDelete(session)}
                           className="rounded-md px-2 py-1 text-sm font-medium text-rose-300 transition-colors hover:bg-rose-500/10 disabled:opacity-50"
                         >
-                          Delete
+                          {t("action.delete")}
                         </button>
                       </div>
                     </div>

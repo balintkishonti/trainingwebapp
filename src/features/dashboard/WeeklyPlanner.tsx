@@ -22,13 +22,16 @@ import {
   weeklyProgress,
 } from "../../domain/weeklyProgress";
 import { useActivities, useWeeklyGoals } from "../../hooks";
+import { useTranslation } from "../../i18n";
+import type { TranslationKey } from "../../i18n";
+import { sportLabel } from "../../i18n/sport";
 
 /** Sports offered as presets when adding a new weekly target. */
-const PRESET_SPORTS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "strength", label: "Strength" },
-  { value: "running", label: "Running" },
-  { value: "football", label: "Football" },
-  { value: "tennis", label: "Tennis" },
+const PRESET_SPORTS: ReadonlyArray<{ value: string; labelKey: TranslationKey }> = [
+  { value: "strength", labelKey: "sport.strength" },
+  { value: "running", labelKey: "sport.running" },
+  { value: "football", labelKey: "sport.football" },
+  { value: "tennis", labelKey: "sport.tennis" },
 ];
 
 const fieldClass =
@@ -49,15 +52,6 @@ function parseTarget(value: string): number | null {
   return n;
 }
 
-/** Title-case a sport value for display (custom sports kept as typed). */
-function sportLabel(sport: Sport): string {
-  const preset = PRESET_SPORTS.find((p) => p.value === sport);
-  if (preset) {
-    return preset.label;
-  }
-  return sport.charAt(0).toUpperCase() + sport.slice(1);
-}
-
 export interface WeeklyPlannerProps {
   /** Reference date whose ISO week the planner shows; defaults to now. */
   now?: Date;
@@ -68,6 +62,7 @@ export interface WeeklyPlannerProps {
  * them for the current ISO week.
  */
 export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
+  const { t } = useTranslation();
   const referenceDate = now ?? new Date();
   const isoWeek = useMemo(() => isoWeekOf(referenceDate), [referenceDate]);
   const isoWeekKey = useMemo(() => formatIsoWeek(isoWeek), [isoWeek]);
@@ -89,7 +84,7 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
 
   const rows = useMemo(() => {
     const sports = Object.keys(targetsBySport).sort((a, b) =>
-      sportLabel(a).localeCompare(sportLabel(b)),
+      sportLabel(t, a).localeCompare(sportLabel(t, b)),
     );
     return sports.map((sport) => {
       const target = targetsBySport[sport] ?? 0;
@@ -97,7 +92,7 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
       const { met, remaining } = weeklyProgress(completed, target);
       return { sport, target, completed, met, remaining };
     });
-  }, [targetsBySport, activityRecords, isoWeek]);
+  }, [targetsBySport, activityRecords, isoWeek, t]);
 
   const isCustom = newSportChoice === "__custom__";
   const resolvedNewSport: Sport = isCustom
@@ -118,9 +113,7 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
         await goals.create({ isoWeek: isoWeekKey, targetsBySport: nextTargets });
       }
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Failed to save targets.",
-      );
+      setError(cause instanceof Error ? cause.message : t("planner.errSave"));
     } finally {
       setBusy(false);
     }
@@ -131,12 +124,12 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
     setError(null);
 
     if (resolvedNewSport === "") {
-      setError("Choose or enter a sport before adding a target.");
+      setError(t("planner.errSport"));
       return;
     }
     const target = parseTarget(newTarget);
     if (target === null) {
-      setError("Enter a whole number of sessions (0 or more).");
+      setError(t("planner.errWhole"));
       return;
     }
 
@@ -163,20 +156,20 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
 
   return (
     <section
-      aria-label="Weekly planner"
+      aria-label={t("planner.title")}
       className="space-y-5 rounded-lg border border-slate-800 bg-slate-900/40 p-5"
     >
       <header className="flex items-baseline justify-between gap-3">
-        <h3 className="text-lg font-semibold text-slate-100">Weekly planner</h3>
+        <h3 className="text-lg font-semibold text-slate-100">
+          {t("planner.title")}
+        </h3>
         <span className="text-sm text-slate-400">{isoWeekKey}</span>
       </header>
 
       {loading && rows.length === 0 ? (
-        <p className="text-sm text-slate-400">Loading…</p>
+        <p className="text-sm text-slate-400">{t("planner.loading")}</p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-slate-400">
-          No weekly targets yet. Add a per-sport target below.
-        </p>
+        <p className="text-sm text-slate-400">{t("planner.empty")}</p>
       ) : (
         <ul className="space-y-3">
           {rows.map((row) => (
@@ -185,11 +178,11 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
               className="flex flex-wrap items-center gap-3 rounded-md border border-slate-800 bg-slate-900/60 px-4 py-3"
             >
               <span className="min-w-24 font-medium text-slate-100">
-                {sportLabel(row.sport)}
+                {sportLabel(t, row.sport)}
               </span>
 
               <label className="flex items-center gap-2 text-sm text-slate-300">
-                <span>Target</span>
+                <span>{t("planner.target")}</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -198,15 +191,20 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
                   disabled={busy}
                   onChange={(e) => handleTargetChange(row.sport, e.target.value)}
                   className={`w-16 ${fieldClass}`}
-                  aria-label={`${sportLabel(row.sport)} weekly target`}
+                  aria-label={t("planner.weeklyTargetAria", {
+                    sport: sportLabel(t, row.sport),
+                  })}
                 />
               </label>
 
               <span
                 className="text-sm text-slate-300"
-                aria-label={`${sportLabel(row.sport)} completed versus target`}
+                aria-label={t("planner.completedVsTargetAria", {
+                  sport: sportLabel(t, row.sport),
+                })}
               >
-                {row.completed} / {row.target} done
+                {row.completed} / {row.target}
+                {t("planner.doneSuffix")}
               </span>
 
               {row.met ? (
@@ -214,14 +212,15 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
                   className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-300"
                   data-testid={`met-${row.sport}`}
                 >
-                  Met
+                  {t("planner.met")}
                 </span>
               ) : (
                 <span
                   className="rounded-full bg-slate-700/60 px-2.5 py-0.5 text-xs font-medium text-slate-300"
                   data-testid={`remaining-${row.sport}`}
                 >
-                  {row.remaining} to go
+                  {row.remaining}
+                  {t("planner.toGoSuffix")}
                 </span>
               )}
 
@@ -230,9 +229,11 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
                 onClick={() => handleRemove(row.sport)}
                 disabled={busy}
                 className="ml-auto rounded-md border border-slate-700 px-2.5 py-1 text-xs text-slate-300 transition-colors hover:border-rose-500 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label={`Remove ${sportLabel(row.sport)} target`}
+                aria-label={t("planner.removeTargetAria", {
+                  sport: sportLabel(t, row.sport),
+                })}
               >
-                Remove
+                {t("planner.remove")}
               </button>
             </li>
           ))}
@@ -241,42 +242,46 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
 
       <form
         onSubmit={handleAddTarget}
-        aria-label="Add weekly target"
+        aria-label={t("planner.addWeeklyTarget")}
         className="flex flex-wrap items-end gap-3 border-t border-slate-800 pt-4"
       >
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Sport</span>
+          <span className="font-medium text-slate-300">{t("planner.sport")}</span>
           <select
             value={newSportChoice}
             onChange={(e) => setNewSportChoice(e.target.value)}
             className={`block ${fieldClass}`}
-            aria-label="New target sport"
+            aria-label={t("planner.newTargetSport")}
           >
             {PRESET_SPORTS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
-            <option value="__custom__">Custom sport…</option>
+            <option value="__custom__">{t("planner.customSport")}</option>
           </select>
         </label>
 
         {isCustom && (
           <label className="space-y-1 text-sm">
-            <span className="font-medium text-slate-300">Custom sport</span>
+            <span className="font-medium text-slate-300">
+              {t("planner.customSport2")}
+            </span>
             <input
               type="text"
               value={customSport}
               onChange={(e) => setCustomSport(e.target.value)}
-              placeholder="e.g. Swimming"
+              placeholder={t("planner.customSportPlaceholder")}
               className={`block ${fieldClass}`}
-              aria-label="Custom sport name"
+              aria-label={t("planner.customSportName")}
             />
           </label>
         )}
 
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Target sessions</span>
+          <span className="font-medium text-slate-300">
+            {t("planner.targetSessions")}
+          </span>
           <input
             type="number"
             inputMode="numeric"
@@ -284,7 +289,7 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
             value={newTarget}
             onChange={(e) => setNewTarget(e.target.value)}
             className={`block w-28 ${fieldClass}`}
-            aria-label="New target sessions"
+            aria-label={t("planner.newTargetSessions")}
           />
         </label>
 
@@ -293,7 +298,7 @@ export function WeeklyPlanner({ now }: WeeklyPlannerProps) {
           disabled={busy}
           className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {busy ? "Saving…" : "Set target"}
+          {busy ? t("action.saving") : t("planner.setTarget")}
         </button>
       </form>
 

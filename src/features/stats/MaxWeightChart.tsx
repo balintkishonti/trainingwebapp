@@ -20,6 +20,7 @@ import {
 } from "recharts";
 import type { ActivityRecord } from "../../domain/types";
 import { maxWeightOverTime, strengthExerciseNames } from "../../domain/aggregations";
+import { useTranslation } from "../../i18n";
 import { AXIS_COLOR, TICK_COLOR, TOOLTIP_STYLE } from "./chartTheme";
 
 /** Emerald-400: the max-weight line. */
@@ -36,6 +37,7 @@ export interface MaxWeightChartProps {
 
 /** Line chart of max weight over time with an exercise selector. */
 export function MaxWeightChart({ activities }: MaxWeightChartProps) {
+  const { t } = useTranslation();
   const exercises = useMemo(() => strengthExerciseNames(activities), [activities]);
   const [selected, setSelected] = useState<string>("");
 
@@ -59,8 +61,7 @@ export function MaxWeightChart({ activities }: MaxWeightChartProps) {
   if (exercises.length === 0) {
     return (
       <p className="rounded-md border border-dashed border-slate-700 px-3 py-8 text-center text-sm text-slate-400">
-        No strength exercises logged yet. Record a strength session to track
-        your progression.
+        {t("stats.strengthEmpty")}
       </p>
     );
   }
@@ -68,12 +69,12 @@ export function MaxWeightChart({ activities }: MaxWeightChartProps) {
   return (
     <div className="space-y-3">
       <label className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium text-slate-300">Exercise</span>
+        <span className="font-medium text-slate-300">{t("stats.exercise")}</span>
         <select
           value={selected}
           onChange={(event) => setSelected(event.target.value)}
           className={fieldClass}
-          aria-label="Exercise for max weight chart"
+          aria-label={t("stats.exerciseSelectAria")}
         >
           {exercises.map((name) => (
             <option key={name} value={name}>
@@ -85,7 +86,7 @@ export function MaxWeightChart({ activities }: MaxWeightChartProps) {
 
       {data.length === 0 ? (
         <p className="rounded-md border border-dashed border-slate-700 px-3 py-8 text-center text-sm text-slate-400">
-          No sets logged for this exercise.
+          {t("stats.noSetsForExercise")}
         </p>
       ) : (
         <div className="h-72 w-full" data-testid="max-weight-chart">
@@ -101,12 +102,12 @@ export function MaxWeightChart({ activities }: MaxWeightChartProps) {
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
                 cursor={{ stroke: AXIS_COLOR }}
-                formatter={(value) => [`${value} kg`, "Max weight"]}
+                formatter={(value) => [`${value} kg`, t("stats.maxWeightName")]}
               />
               <Line
                 type="monotone"
                 dataKey="maxKg"
-                name="Max weight"
+                name={t("stats.maxWeightName")}
                 stroke={WEIGHT_COLOR}
                 strokeWidth={2}
                 dot={{ r: 3 }}

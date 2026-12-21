@@ -14,20 +14,22 @@ import { useState } from "react";
 import type { SessionNature, Sport } from "../../domain/types";
 import { toIsoDateKey } from "../../domain/dates";
 import { useActivities } from "../../hooks";
+import { useTranslation } from "../../i18n";
+import type { TranslationKey } from "../../i18n";
 
 /** Pre-defined sports offered as presets, plus a "custom" sentinel. */
-const PRESET_SPORTS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "football", label: "Football" },
-  { value: "tennis", label: "Tennis" },
+const PRESET_SPORTS: ReadonlyArray<{ value: string; labelKey: TranslationKey }> = [
+  { value: "football", labelKey: "sport.football" },
+  { value: "tennis", labelKey: "sport.tennis" },
 ];
 
 /** Sentinel option value that reveals the custom-sport text input. */
 const CUSTOM_SPORT = "__custom__";
 
 /** Session-nature options offered in the selector. */
-const NATURES: ReadonlyArray<{ value: SessionNature; label: string }> = [
-  { value: "training", label: "Training" },
-  { value: "match", label: "Match" },
+const NATURES: ReadonlyArray<{ value: SessionNature; labelKey: TranslationKey }> = [
+  { value: "training", labelKey: "nature.training" },
+  { value: "match", labelKey: "nature.match" },
 ];
 
 /** Parse a non-negative finite number from an input string, else null. */
@@ -54,6 +56,7 @@ export interface SimpleSportsLoggerProps {
  * Form to log a simple-sport session and save it as an {@link ActivityRecord}.
  */
 export function SimpleSportsLogger({ initialDate }: SimpleSportsLoggerProps) {
+  const { t } = useTranslation();
   const defaultDate = initialDate ?? toIsoDateKey(new Date());
 
   const { create } = useActivities();
@@ -86,11 +89,11 @@ export function SimpleSportsLogger({ initialDate }: SimpleSportsLoggerProps) {
     setError(null);
 
     if (date === "") {
-      setError("Choose a date before saving.");
+      setError(t("simple.errDate"));
       return;
     }
     if (resolvedSport === "") {
-      setError("Choose or enter a sport before saving.");
+      setError(t("simple.errSport"));
       return;
     }
 
@@ -114,9 +117,7 @@ export function SimpleSportsLogger({ initialDate }: SimpleSportsLoggerProps) {
       setSavedCount((n) => n + 1);
       resetForm();
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Failed to save the session.",
-      );
+      setError(cause instanceof Error ? cause.message : t("simple.errSave"));
     } finally {
       setSaving(false);
     }
@@ -126,11 +127,11 @@ export function SimpleSportsLogger({ initialDate }: SimpleSportsLoggerProps) {
     <form
       className="space-y-6"
       onSubmit={handleSave}
-      aria-label="Simple sports logger"
+      aria-label={t("simple.label")}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Date</span>
+          <span className="font-medium text-slate-300">{t("simple.date")}</span>
           <input
             type="date"
             value={date}
@@ -140,68 +141,72 @@ export function SimpleSportsLogger({ initialDate }: SimpleSportsLoggerProps) {
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Sport</span>
+          <span className="font-medium text-slate-300">{t("simple.sport")}</span>
           <select
             value={sportChoice}
             onChange={(e) => setSportChoice(e.target.value)}
             className={fieldClass}
-            aria-label="Sport"
+            aria-label={t("simple.sport")}
           >
             {PRESET_SPORTS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
-            <option value={CUSTOM_SPORT}>Custom sport…</option>
+            <option value={CUSTOM_SPORT}>{t("simple.customSport")}</option>
           </select>
         </label>
       </div>
 
       {isCustom && (
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Custom sport name</span>
+          <span className="font-medium text-slate-300">
+            {t("simple.customSportName")}
+          </span>
           <input
             type="text"
             value={customSport}
             onChange={(e) => setCustomSport(e.target.value)}
-            placeholder="e.g. Basketball"
+            placeholder={t("simple.customSportPlaceholder")}
             className={fieldClass}
-            aria-label="Custom sport name"
+            aria-label={t("simple.customSportName")}
           />
         </label>
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Nature</span>
+          <span className="font-medium text-slate-300">{t("simple.nature")}</span>
           <select
             value={nature}
             onChange={(e) => setNature(e.target.value as SessionNature)}
             className={fieldClass}
-            aria-label="Nature"
+            aria-label={t("simple.nature")}
           >
             {NATURES.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Duration (min)</span>
+          <span className="font-medium text-slate-300">
+            {t("simple.duration")}
+          </span>
           <input
             type="number"
             inputMode="numeric"
             min={0}
             value={durationMin}
             onChange={(e) => setDurationMin(e.target.value)}
-            placeholder="e.g. 90"
+            placeholder={t("simple.durationPlaceholder")}
             className={fieldClass}
-            aria-label="Duration in minutes"
+            aria-label={t("simple.durationAria")}
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">RPE (1–10)</span>
+          <span className="font-medium text-slate-300">{t("simple.rpe")}</span>
           <input
             type="number"
             inputMode="numeric"
@@ -209,21 +214,21 @@ export function SimpleSportsLogger({ initialDate }: SimpleSportsLoggerProps) {
             max={10}
             value={rpe}
             onChange={(e) => setRpe(e.target.value)}
-            placeholder="optional"
+            placeholder={t("common.optional")}
             className={fieldClass}
           />
         </label>
       </div>
 
       <label className="space-y-1 text-sm">
-        <span className="font-medium text-slate-300">Note</span>
+        <span className="font-medium text-slate-300">{t("simple.note")}</span>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="optional"
+          placeholder={t("common.optional")}
           rows={3}
           className={fieldClass}
-          aria-label="Note"
+          aria-label={t("simple.note")}
         />
       </label>
 
@@ -235,7 +240,7 @@ export function SimpleSportsLogger({ initialDate }: SimpleSportsLoggerProps) {
 
       {savedCount > 0 && !error && (
         <p role="status" className="text-sm text-emerald-400">
-          Session saved.
+          {t("simple.saved")}
         </p>
       )}
 
@@ -245,7 +250,7 @@ export function SimpleSportsLogger({ initialDate }: SimpleSportsLoggerProps) {
           disabled={!canSave}
           className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Save session"}
+          {saving ? t("action.saving") : t("simple.save")}
         </button>
       </div>
     </form>

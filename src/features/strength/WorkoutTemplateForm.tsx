@@ -9,6 +9,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import type { WorkoutTemplate } from "../../domain/types";
+import { useTranslation } from "../../i18n";
 
 /** Validated values emitted on submit. */
 export interface TemplateFormValues {
@@ -37,6 +38,7 @@ export function WorkoutTemplateForm({
   onSubmit,
   onCancel,
 }: WorkoutTemplateFormProps) {
+  const { t } = useTranslation();
   const [name, setName] = useState(initial?.name ?? "");
   const [exercises, setExercises] = useState<string[]>(() =>
     initialExercises(initial),
@@ -78,12 +80,12 @@ export function WorkoutTemplateForm({
   return (
     <form
       onSubmit={handleSubmit}
-      aria-label={isEditing ? "Edit workout template" : "New workout template"}
+      aria-label={isEditing ? t("template.editLabel") : t("template.newLabel")}
       className="space-y-4 rounded-lg border border-slate-800 bg-slate-900/60 p-4"
     >
       <div className="space-y-1">
         <label htmlFor={nameId} className="block text-sm font-medium text-slate-300">
-          Template name
+          {t("template.name")}
         </label>
         <input
           id={nameId}
@@ -93,16 +95,16 @@ export function WorkoutTemplateForm({
           onChange={(event) => setName(event.target.value)}
           onBlur={() => setTouched(true)}
           aria-invalid={touched && nameInvalid}
-          placeholder="e.g. Push day"
+          placeholder={t("template.namePlaceholder")}
           className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:opacity-50"
         />
         {touched && nameInvalid && (
-          <p className="text-sm text-rose-300">A template name is required.</p>
+          <p className="text-sm text-rose-300">{t("template.nameRequired")}</p>
         )}
       </div>
 
       <fieldset className="space-y-2" disabled={submitting}>
-        <legend className="text-sm font-medium text-slate-300">Exercises</legend>
+        <legend className="text-sm font-medium text-slate-300">{t("template.exercises")}</legend>
         <ul className="space-y-2">
           {exercises.map((exercise, index) => (
             <li key={index} className="flex items-center gap-2">
@@ -110,17 +112,17 @@ export function WorkoutTemplateForm({
                 type="text"
                 value={exercise}
                 onChange={(event) => updateExercise(index, event.target.value)}
-                aria-label={`Exercise ${index + 1}`}
-                placeholder={`Exercise ${index + 1}`}
+                aria-label={t("template.exerciseN", { n: index + 1 })}
+                placeholder={t("template.exerciseN", { n: index + 1 })}
                 className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
               <button
                 type="button"
                 onClick={() => removeExercise(index)}
-                aria-label={`Remove exercise ${index + 1}`}
+                aria-label={t("template.removeExerciseN", { n: index + 1 })}
                 className="shrink-0 rounded-md px-2 py-2 text-sm text-slate-400 transition-colors hover:bg-slate-800 hover:text-rose-300"
               >
-                Remove
+                {t("template.remove")}
               </button>
             </li>
           ))}
@@ -130,7 +132,7 @@ export function WorkoutTemplateForm({
           onClick={addExercise}
           className="rounded-md border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100"
         >
-          Add exercise
+          {t("template.addExercise")}
         </button>
       </fieldset>
 
@@ -141,14 +143,14 @@ export function WorkoutTemplateForm({
           disabled={submitting}
           className="rounded-md px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100 disabled:opacity-50"
         >
-          Cancel
+          {t("action.cancel")}
         </button>
         <button
           type="submit"
           disabled={submitting}
           className="rounded-md bg-emerald-500/90 px-3 py-2 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:opacity-50"
         >
-          {isEditing ? "Save changes" : "Create template"}
+          {isEditing ? t("action.save") : t("template.create")}
         </button>
       </div>
     </form>

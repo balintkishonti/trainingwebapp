@@ -8,6 +8,7 @@
  */
 
 import type { CalendarEntryKind } from "./calendarItems";
+import type { TranslationKey } from "../../i18n";
 
 export interface EntryStyle {
   /** Human-readable category name for the legend. */
@@ -49,3 +50,11 @@ export const ENTRY_KIND_ORDER: CalendarEntryKind[] = [
   "goal-private",
   "goal-shared",
 ];
+
+/** Translation key for each entry kind's legend label. */
+export const entryKindLabelKey: Record<CalendarEntryKind, TranslationKey> = {
+  activity: "entry.activity",
+  planned: "entry.planned",
+  "goal-private": "entry.goalPrivate",
+  "goal-shared": "entry.goalShared",
+};

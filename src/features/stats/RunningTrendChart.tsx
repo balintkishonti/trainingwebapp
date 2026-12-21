@@ -21,6 +21,7 @@ import {
 } from "recharts";
 import type { ActivityRecord } from "../../domain/types";
 import { runningSeriesOverTime } from "../../domain/aggregations";
+import { useTranslation } from "../../i18n";
 import { AXIS_COLOR, TICK_COLOR, TOOLTIP_STYLE } from "./chartTheme";
 
 /** Blue-400: running volume bars. */
@@ -42,12 +43,16 @@ function formatPace(paceMinPerKm: number): string {
 
 /** Dual-axis chart: running volume (km) and average pace (min/km) over time. */
 export function RunningTrendChart({ activities }: RunningTrendChartProps) {
+  const { t } = useTranslation();
   const data = useMemo(() => runningSeriesOverTime(activities), [activities]);
+
+  const volumeName = t("stats.runVolumeName");
+  const paceName = t("stats.runPaceName");
 
   if (data.length === 0) {
     return (
       <p className="rounded-md border border-dashed border-slate-700 px-3 py-8 text-center text-sm text-slate-400">
-        No runs logged yet. Record a run to see volume and pace trends.
+        {t("stats.runningEmpty")}
       </p>
     );
   }
@@ -77,7 +82,7 @@ export function RunningTrendChart({ activities }: RunningTrendChartProps) {
             cursor={{ fill: "#1e293b55" }}
             formatter={(value, name) => {
               const num = typeof value === "number" ? value : Number(value);
-              return name === "Avg pace (min/km)"
+              return name === paceName
                 ? [formatPace(num), String(name)]
                 : [`${num.toFixed(1)} km`, String(name)];
             }}
@@ -86,7 +91,7 @@ export function RunningTrendChart({ activities }: RunningTrendChartProps) {
           <Bar
             yAxisId="volume"
             dataKey="distanceKm"
-            name="Volume (km)"
+            name={volumeName}
             fill={VOLUME_COLOR}
             barSize={24}
           />
@@ -94,7 +99,7 @@ export function RunningTrendChart({ activities }: RunningTrendChartProps) {
             yAxisId="pace"
             type="monotone"
             dataKey="paceMinPerKm"
-            name="Avg pace (min/km)"
+            name={paceName}
             stroke={PACE_COLOR}
             strokeWidth={2}
             connectNulls={false}

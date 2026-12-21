@@ -63,6 +63,34 @@ export function toIsoDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/** Matches a leading `YYYY-MM-DD` calendar-date part. */
+const ISO_DATE_PREFIX = /^(\d{4})-(\d{2})-(\d{2})/;
+
+/**
+ * Normalize any calendar-item date value to a plain `YYYY-MM-DD` key.
+ *
+ * Calendar items store their date either as a plain date (`"2026-03-14"`, from
+ * a `<input type="date">`) or, in some sources, as a fuller timestamp with a
+ * `T` time part and possibly a timezone offset (`"2026-03-14T00:00:00.000Z"`).
+ * Both must land in the same grid cell. Parsing such a string through
+ * `new Date(...)` and reading it back with UTC getters can shift the day across
+ * a timezone boundary, dropping planned sessions and goals out of their cell.
+ * This helper takes the leading calendar-date characters verbatim, so the
+ * stored day is preserved with no timezone arithmetic. A value without a
+ * leading `YYYY-MM-DD` falls back to the `Date`-based key.
+ *
+ * @param date - An ISO date or timestamp string.
+ * @returns The `YYYY-MM-DD` key the value belongs to.
+ */
+export function normalizeDateKey(date: string): string {
+  const match = ISO_DATE_PREFIX.exec(date);
+  if (match) {
+    return `${match[1]}-${match[2]}-${match[3]}`;
+  }
+  const parsed = new Date(date);
+  return Number.isNaN(parsed.getTime()) ? date : toIsoDateKey(parsed);
+}
+
 /**
  * Return the Monday that starts the ISO week containing the given date.
  *
@@ -178,7 +206,7 @@ export function weekGrid(anchor: Date): Date[] {
 export function bucketByDate<T extends CalendarItem>(items: T[]): Map<string, T[]> {
   const buckets = new Map<string, T[]>();
   for (const item of items) {
-    const key = toIsoDateKey(new Date(item.date));
+    const key = normalizeDateKey(item.date);
     const bucket = buckets.get(key);
     if (bucket) {
       bucket.push(item);

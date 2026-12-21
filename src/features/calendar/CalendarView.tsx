@@ -15,41 +15,54 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
+import type { CalendarGoal, PlannedSession } from "../../domain/types";
 import {
   bucketByDate,
   monthGrid,
   toIsoDateKey,
   weekGrid,
 } from "../../domain/dates";
+import { plannedToCompleted } from "../../domain/plannedToCompleted";
 import { useActivities, useGoals, usePlannedSessions } from "../../hooks";
+import {
+  PlannedSessionForm,
+  type PlannedSessionFormValues,
+  StartFromCalendar,
+} from "../planner";
+import { CalendarGoalForm, type CalendarGoalFormValues } from "./CalendarGoalForm";
 import {
   buildCalendarEntries,
   cellKey,
   type CalendarEntry,
 } from "./calendarItems";
-import { ENTRY_KIND_ORDER, ENTRY_STYLES } from "./entryStyles";
-import { CalendarEntryDetail } from "./CalendarEntryDetail";
+import {
+  ENTRY_KIND_ORDER,
+  ENTRY_STYLES,
+  entryKindLabelKey,
+} from "./entryStyles";
+import {
+  CalendarEntryDetail,
+  type CalendarEntryActions,
+} from "./CalendarEntryDetail";
+import { ModalShell } from "../../ui/ModalShell";
+import { useTranslation } from "../../i18n";
+import type { TranslateFn } from "../../i18n";
 
 /** Which grid is on screen. */
 type ViewMode = "month" | "week";
 
-/** Weekday headers, Monday-first to match the grid. */
-const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** What the calendar is showing over the grid, if anything. */
+type Overlay =
+  | { kind: "none" }
+  | { kind: "detail"; entry: CalendarEntry }
+  | { kind: "quickAdd"; date: string }
+  | { kind: "newPlanned"; date: string }
+  | { kind: "newGoal"; date: string }
+  | { kind: "editPlanned"; session: PlannedSession }
+  | { kind: "editGoal"; goal: CalendarGoal }
+  | { kind: "startPlanned"; session: PlannedSession };
 
-const MONTH_LABELS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+
 
 /**
  * A single calendar entry rendered as a clickable coloured badge. Clicking it
@@ -58,9 +71,11 @@ const MONTH_LABELS = [
 function EntryBadge({
   entry,
   onSelect,
+  t,
 }: {
   entry: CalendarEntry;
   onSelect(entry: CalendarEntry): void;
+  t: TranslateFn;
 }) {
   const style = ENTRY_STYLES[entry.kind];
   return (
@@ -69,7 +84,7 @@ function EntryBadge({
       onClick={() => onSelect(entry)}
       data-testid={`entry-${entry.kind}`}
       data-entry-id={entry.id}
-      title={`${style.legendLabel}: ${entry.label}`}
+      title={`${t(entryKindLabelKey[entry.kind])}: ${entry.label}`}
       className={[
         "block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium transition-colors hover:brightness-125 focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400",
         style.badgeClass,
@@ -81,7 +96,7 @@ function EntryBadge({
 }
 
 /** A legend explaining the four entry colours (Requirements 6.3, 6.4). */
-function Legend() {
+function Legend({ t }: { t: TranslateFn }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-400">
       {ENTRY_KIND_ORDER.map((kind) => {
@@ -92,7 +107,7 @@ function Legend() {
               aria-hidden="true"
               className={["h-2.5 w-2.5 rounded-sm", style.swatchClass].join(" ")}
             />
-            {style.legendLabel}
+            {t(entryKindLabelKey[kind])}
           </li>
         );
       })}
@@ -107,6 +122,8 @@ interface DayCellProps {
   isToday: boolean;
   tall?: boolean;
   onSelectEntry(entry: CalendarEntry): void;
+  onAddOnDate(dateKey: string): void;
+  t: TranslateFn;
 }
 
 /** One day cell: its day number and the entries falling on it. */
@@ -117,11 +134,14 @@ function DayCell({
   isToday,
   tall,
   onSelectEntry,
+  onAddOnDate,
+  t,
 }: DayCellProps) {
+  const dateKey = cellKey(date);
   return (
     <div
       data-testid="day-cell"
-      data-date={cellKey(date)}
+      data-date={dateKey}
       className={[
         "flex flex-col gap-1 rounded-md border p-1.5",
         tall ? "min-h-32" : "min-h-20",
@@ -146,9 +166,19 @@ function DayCell({
             key={`${entry.kind}-${entry.id}`}
             entry={entry}
             onSelect={onSelectEntry}
+            t={t}
           />
         ))}
       </div>
+      {/* Clickable empty area: adds a plan or goal on this date (Req. part 2). */}
+      <button
+        type="button"
+        onClick={() => onAddOnDate(dateKey)}
+        aria-label={t("calendar.addOn", { date: dateKey })}
+        className="mt-auto min-h-6 flex-1 rounded text-left text-[11px] text-transparent transition-colors hover:bg-slate-800/50 hover:text-slate-500 focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400"
+      >
+        {t("common.add")}
+      </button>
     </div>
   );
 }
@@ -163,12 +193,16 @@ export interface CalendarViewProps {
  * date grid with entries bucketed onto each day.
  */
 export function CalendarView({ initialDate }: CalendarViewProps) {
+  const { t } = useTranslation();
+  const weekdayLabels = t("calendar.weekdays").split(",");
+  const monthLabels = t("calendar.months").split(",");
   const [mode, setMode] = useState<ViewMode>("month");
   const [anchor, setAnchor] = useState<Date>(
     () => new Date(toIsoDateKey(initialDate ?? new Date())),
   );
 
-  const [selected, setSelected] = useState<CalendarEntry | null>(null);
+  const [overlay, setOverlay] = useState<Overlay>({ kind: "none" });
+  const [busy, setBusy] = useState(false);
 
   const activitiesQuery = useActivities();
   const plannedQuery = usePlannedSessions();
@@ -178,7 +212,9 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
   const planned = plannedQuery.data ?? [];
   const goals = goalsQuery.data ?? [];
 
-  // Route a delete to the repository that owns the entry's record, then close.
+  const closeOverlay = useCallback(() => setOverlay({ kind: "none" }), []);
+
+  // Route a delete to the repository that owns the entry's record.
   const deleteEntry = useCallback(
     async (entry: CalendarEntry) => {
       switch (entry.kind) {
@@ -194,6 +230,80 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
     },
     [activitiesQuery, plannedQuery, goalsQuery],
   );
+
+  /**
+   * Mark a planned session complete: create a completed activity seeded from
+   * the plan, then remove the plan so the calendar shows one green entry
+   * instead of both the plan and the activity.
+   */
+  const completePlanned = useCallback(
+    async (session: PlannedSession) => {
+      await activitiesQuery.create(plannedToCompleted(session));
+      await plannedQuery.remove(session.id);
+    },
+    [activitiesQuery, plannedQuery],
+  );
+
+  // Actions handed to the detail dialog. View-switching actions move the
+  // overlay to a form/logger; persisting actions call the repositories.
+  const entryActions = useMemo<CalendarEntryActions>(
+    () => ({
+      deleteEntry,
+      updateActivity: async (id, patch) => {
+        await activitiesQuery.update(id, patch);
+      },
+      setGoalStatus: async (id, status) => {
+        await goalsQuery.update(id, { status });
+      },
+      completePlanned,
+      editPlanned: (session) => setOverlay({ kind: "editPlanned", session }),
+      startPlanned: (session) => setOverlay({ kind: "startPlanned", session }),
+      editGoal: (goal) => setOverlay({ kind: "editGoal", goal }),
+    }),
+    [deleteEntry, activitiesQuery, goalsQuery, completePlanned],
+  );
+
+  async function submitPlanned(values: PlannedSessionFormValues) {
+    setBusy(true);
+    try {
+      if (overlay.kind === "editPlanned") {
+        await plannedQuery.update(overlay.session.id, {
+          date: values.date,
+          time: values.time,
+          sport: values.sport,
+          participants: values.participants,
+          plannedExercises: values.plannedExercises,
+        });
+      } else {
+        await plannedQuery.create({
+          date: values.date,
+          time: values.time,
+          sport: values.sport,
+          participants: values.participants,
+          ...(values.plannedExercises
+            ? { plannedExercises: values.plannedExercises }
+            : {}),
+        });
+      }
+      closeOverlay();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitGoal(values: CalendarGoalFormValues) {
+    setBusy(true);
+    try {
+      if (overlay.kind === "editGoal") {
+        await goalsQuery.update(overlay.goal.id, { ...values });
+      } else {
+        await goalsQuery.create({ ...values });
+      }
+      closeOverlay();
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const loading =
     activitiesQuery.loading || plannedQuery.loading || goalsQuery.loading;
@@ -218,8 +328,8 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
 
   const heading =
     mode === "month"
-      ? `${MONTH_LABELS[month]} ${year}`
-      : weekHeading(weekGrid(anchor));
+      ? `${monthLabels[month]} ${year}`
+      : weekHeading(weekGrid(anchor), monthLabels);
 
   function shift(step: number) {
     setAnchor((current) => {
@@ -243,7 +353,7 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
         <div
           className="inline-flex rounded-md border border-slate-700 p-0.5"
           role="group"
-          aria-label="Calendar view mode"
+          aria-label={t("calendar.viewMode")}
         >
           {(["month", "week"] as const).map((value) => (
             <button
@@ -258,7 +368,7 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
                   : "text-slate-400 hover:text-slate-100",
               ].join(" ")}
             >
-              {value}
+              {value === "month" ? t("calendar.month") : t("calendar.week")}
             </button>
           ))}
         </div>
@@ -267,7 +377,11 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
           <button
             type="button"
             onClick={() => shift(-1)}
-            aria-label={mode === "month" ? "Previous month" : "Previous week"}
+            aria-label={
+              mode === "month"
+                ? t("calendar.prevMonth")
+                : t("calendar.prevWeek")
+            }
             className="rounded-md border border-slate-700 px-2 py-1 text-sm text-slate-300 hover:bg-slate-800"
           >
             ‹
@@ -277,12 +391,16 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
             onClick={goToday}
             className="rounded-md border border-slate-700 px-3 py-1 text-sm text-slate-300 hover:bg-slate-800"
           >
-            Today
+            {t("calendar.today")}
           </button>
           <button
             type="button"
             onClick={() => shift(1)}
-            aria-label={mode === "month" ? "Next month" : "Next week"}
+            aria-label={
+              mode === "month"
+                ? t("calendar.nextMonth")
+                : t("calendar.nextWeek")
+            }
             className="rounded-md border border-slate-700 px-2 py-1 text-sm text-slate-300 hover:bg-slate-800"
           >
             ›
@@ -297,7 +415,7 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
         {heading}
       </h3>
 
-      <Legend />
+      <Legend t={t} />
 
       {error && (
         <p role="alert" className="text-sm text-rose-400">
@@ -306,16 +424,20 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
       )}
       {loading && (
         <p role="status" className="text-sm text-slate-400">
-          Loading calendar…
+          {t("calendar.loading")}
         </p>
       )}
 
       <div
         className="grid grid-cols-7 gap-1"
         role="grid"
-        aria-label={mode === "month" ? "Monthly calendar" : "Weekly calendar"}
+        aria-label={
+          mode === "month"
+            ? t("calendar.monthlyGrid")
+            : t("calendar.weeklyGrid")
+        }
       >
-        {WEEKDAY_LABELS.map((label) => (
+        {weekdayLabels.map((label) => (
           <div
             key={label}
             role="columnheader"
@@ -334,29 +456,119 @@ export function CalendarView({ initialDate }: CalendarViewProps) {
               inCurrentMonth={mode === "week" || date.getUTCMonth() === month}
               isToday={key === todayKey}
               tall={mode === "week"}
-              onSelectEntry={setSelected}
+              onSelectEntry={(entry) => setOverlay({ kind: "detail", entry })}
+              onAddOnDate={(dateKey) =>
+                setOverlay({ kind: "quickAdd", date: dateKey })
+              }
+              t={t}
             />
           );
         })}
       </div>
 
-      {selected && (
+      {overlay.kind === "detail" && (
         <CalendarEntryDetail
-          entry={selected}
-          onClose={() => setSelected(null)}
-          onDelete={deleteEntry}
+          entry={overlay.entry}
+          actions={entryActions}
+          onClose={closeOverlay}
         />
+      )}
+
+      {overlay.kind === "quickAdd" && (
+        <ModalShell
+          title={`${t("calendar.quickAddTitlePrefix")}${overlay.date}`}
+          onClose={closeOverlay}
+        >
+          <p className="mb-4 text-sm text-slate-400">
+            {t("calendar.quickAddPrompt", { date: overlay.date })}
+          </p>
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setOverlay({ kind: "newPlanned", date: overlay.date })
+              }
+              className="rounded-md bg-sky-500/90 px-3 py-2 text-sm font-semibold text-sky-950 transition-colors hover:bg-sky-400"
+            >
+              {t("calendar.addPlanned")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverlay({ kind: "newGoal", date: overlay.date })}
+              className="rounded-md bg-amber-500/90 px-3 py-2 text-sm font-semibold text-amber-950 transition-colors hover:bg-amber-400"
+            >
+              {t("calendar.addGoal")}
+            </button>
+          </div>
+        </ModalShell>
+      )}
+
+      {(overlay.kind === "newPlanned" || overlay.kind === "editPlanned") && (
+        <ModalShell
+          title={
+            overlay.kind === "editPlanned"
+              ? t("calendar.editPlanned")
+              : t("calendar.newPlanned")
+          }
+          onClose={closeOverlay}
+          wide
+        >
+          <PlannedSessionForm
+            initial={
+              overlay.kind === "editPlanned" ? overlay.session : undefined
+            }
+            initialDate={overlay.kind === "newPlanned" ? overlay.date : undefined}
+            submitting={busy}
+            onSubmit={submitPlanned}
+            onCancel={closeOverlay}
+          />
+        </ModalShell>
+      )}
+
+      {(overlay.kind === "newGoal" || overlay.kind === "editGoal") && (
+        <ModalShell
+          title={
+            overlay.kind === "editGoal"
+              ? t("calendar.editGoalModal")
+              : t("calendar.newGoalModal")
+          }
+          onClose={closeOverlay}
+          wide
+        >
+          <CalendarGoalForm
+            initial={overlay.kind === "editGoal" ? overlay.goal : undefined}
+            initialDate={overlay.kind === "newGoal" ? overlay.date : undefined}
+            submitting={busy}
+            onSubmit={submitGoal}
+            onCancel={closeOverlay}
+          />
+        </ModalShell>
+      )}
+
+      {overlay.kind === "startPlanned" && (
+        <ModalShell title={t("calendar.startTitle")} onClose={closeOverlay} wide>
+          <StartFromCalendar
+            planned={overlay.session}
+            onSaved={async () => {
+              // The logger saved a completed activity carrying sourcePlannedId;
+              // remove the plan so the day shows one green completed entry.
+              await plannedQuery.remove(overlay.session.id);
+              closeOverlay();
+            }}
+            onCancel={closeOverlay}
+          />
+        </ModalShell>
       )}
     </div>
   );
 }
 
 /** Format a week range like "3–9 Mar 2026" from a Monday-first week. */
-function weekHeading(week: Date[]): string {
+function weekHeading(week: Date[], monthLabels: string[]): string {
   const start = week[0];
   const end = week[week.length - 1];
-  const startMonth = MONTH_LABELS[start.getUTCMonth()].slice(0, 3);
-  const endMonth = MONTH_LABELS[end.getUTCMonth()].slice(0, 3);
+  const startMonth = monthLabels[start.getUTCMonth()].slice(0, 3);
+  const endMonth = monthLabels[end.getUTCMonth()].slice(0, 3);
   const startDay = start.getUTCDate();
   const endDay = end.getUTCDate();
   const year = end.getUTCFullYear();

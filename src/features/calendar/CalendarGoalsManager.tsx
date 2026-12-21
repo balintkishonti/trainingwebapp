@@ -17,6 +17,9 @@ import type { CalendarGoal } from "../../domain/types";
 import type { NewCalendarGoal } from "../../data/contracts";
 import { useGoals } from "../../hooks";
 import { upcomingGoals } from "../../domain/upcomingGoals";
+import { useTranslation } from "../../i18n";
+import type { TranslateFn } from "../../i18n";
+import { sportLabel } from "../../i18n/sport";
 import {
   CalendarGoalForm,
   type CalendarGoalFormValues,
@@ -29,12 +32,13 @@ type EditorState =
   | { mode: "edit"; goal: CalendarGoal };
 
 /** Human-readable label for a goal status. */
-function statusLabel(status: CalendarGoal["status"]): string {
-  return status === "completed" ? "Completed" : "In Progress";
+function statusLabel(t: TranslateFn, status: CalendarGoal["status"]): string {
+  return status === "completed" ? t("status.completed") : t("status.in_progress");
 }
 
 /** Panel for managing calendar goals and milestones. */
 export function CalendarGoalsManager() {
+  const { t } = useTranslation();
   const { data, loading, error, create, update, remove } = useGoals();
   const [editor, setEditor] = useState<EditorState>({ mode: "closed" });
   const [busy, setBusy] = useState(false);
@@ -92,7 +96,7 @@ export function CalendarGoalsManager() {
   const handleDelete = useCallback(
     async (goal: CalendarGoal) => {
       const confirmed = window.confirm(
-        `Delete goal "${goal.title}"? This cannot be undone.`,
+        t("goal.confirmDelete", { title: goal.title }),
       );
       if (!confirmed) return;
       setBusy(true);
@@ -107,7 +111,7 @@ export function CalendarGoalsManager() {
         setBusy(false);
       }
     },
-    [remove],
+    [remove, t],
   );
 
   return (
@@ -115,11 +119,9 @@ export function CalendarGoalsManager() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 id="goals-heading" className="text-lg font-semibold text-slate-100">
-            Calendar Goals
+            {t("goal.title")}
           </h3>
-          <p className="text-sm text-slate-400">
-            Private or shared milestones pinned to a target date.
-          </p>
+          <p className="text-sm text-slate-400">{t("goal.subtitle")}</p>
         </div>
         {editor.mode === "closed" && (
           <button
@@ -127,7 +129,7 @@ export function CalendarGoalsManager() {
             onClick={() => setEditor({ mode: "create" })}
             className="whitespace-nowrap rounded-md bg-emerald-500/90 px-3 py-2 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400"
           >
-            New goal
+            {t("goal.new")}
           </button>
         )}
       </div>
@@ -144,15 +146,16 @@ export function CalendarGoalsManager() {
 
       {error && (
         <p role="alert" className="rounded-md bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          Could not load goals: {error.message}
+          {t("goal.loadError")}
+          {error.message}
         </p>
       )}
 
       {loading && !data ? (
-        <p className="text-sm text-slate-400">Loading goals…</p>
+        <p className="text-sm text-slate-400">{t("goal.loading")}</p>
       ) : goals.length === 0 ? (
         <p className="rounded-md border border-dashed border-slate-700 px-3 py-6 text-center text-sm text-slate-400">
-          No goals yet. Create one to set a private or shared milestone.
+          {t("goal.empty")}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -176,7 +179,7 @@ export function CalendarGoalsManager() {
                             : "bg-slate-700/60 text-slate-300",
                         ].join(" ")}
                       >
-                        {isShared ? "Shared" : "Private"}
+                        {isShared ? t("status.shared") : t("status.private")}
                       </span>
                       <span
                         className={[
@@ -186,11 +189,12 @@ export function CalendarGoalsManager() {
                             : "bg-amber-500/15 text-amber-300",
                         ].join(" ")}
                       >
-                        {statusLabel(goal.status)}
+                        {statusLabel(t, goal.status)}
                       </span>
                     </div>
                     <p className="mt-1 text-sm text-slate-400">
-                      {goal.sport} · due {goal.targetDate}
+                      {sportLabel(t, goal.sport)} · {t("goal.dueLabel")}{" "}
+                      {goal.targetDate}
                     </p>
                     {goal.description !== "" && (
                       <p className="mt-1 text-sm text-slate-400">
@@ -201,12 +205,14 @@ export function CalendarGoalsManager() {
                       <p className="mt-1 text-sm text-slate-400">
                         {goal.participants.length > 0 ? (
                           <>
-                            <span className="text-slate-500">Participants: </span>
+                            <span className="text-slate-500">
+                              {t("goal.participantsPrefix")}
+                            </span>
                             {goal.participants.map((p) => p.userName).join(", ")}
                           </>
                         ) : (
                           <span className="italic text-slate-500">
-                            No participants yet
+                            {t("goal.noParticipants")}
                           </span>
                         )}
                       </p>
@@ -220,7 +226,7 @@ export function CalendarGoalsManager() {
                         onClick={() => setEditor({ mode: "edit", goal })}
                         className="rounded-md px-2 py-1 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100 disabled:opacity-50"
                       >
-                        Edit
+                        {t("action.edit")}
                       </button>
                       <button
                         type="button"
@@ -228,7 +234,7 @@ export function CalendarGoalsManager() {
                         onClick={() => handleDelete(goal)}
                         className="rounded-md px-2 py-1 text-sm font-medium text-rose-300 transition-colors hover:bg-rose-500/10 disabled:opacity-50"
                       >
-                        Delete
+                        {t("action.delete")}
                       </button>
                     </div>
                     {!isCompleted && (
@@ -238,7 +244,7 @@ export function CalendarGoalsManager() {
                         onClick={() => handleMarkCompleted(goal)}
                         className="rounded-md bg-emerald-500/15 px-2 py-1 text-sm font-medium text-emerald-300 transition-colors hover:bg-emerald-500/25 disabled:opacity-50"
                       >
-                        Mark completed
+                        {t("goal.markCompleted")}
                       </button>
                     )}
                   </div>

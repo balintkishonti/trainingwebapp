@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import { RepositoriesProvider } from "./hooks";
+import { LanguageProvider } from "./i18n";
 import "./index.css";
 
 // Ensure the dark theme is applied by default (Requirement 1.1).
@@ -18,8 +19,10 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <RepositoriesProvider>
-      <App />
-    </RepositoriesProvider>
+    <LanguageProvider>
+      <RepositoriesProvider>
+        <App />
+      </RepositoriesProvider>
+    </LanguageProvider>
   </StrictMode>,
 );

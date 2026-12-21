@@ -20,6 +20,7 @@ import type {
 import { previousBestSet } from "../../domain/aggregations";
 import { toIsoDateKey } from "../../domain/dates";
 import { useActivities } from "../../hooks";
+import { useTranslation } from "../../i18n";
 
 /** A set being edited: numeric inputs are held as strings until parsed. */
 interface DraftSet {
@@ -110,6 +111,7 @@ function PreviousBest({
   exercise: string;
   before: string;
 }) {
+  const { t } = useTranslation();
   const best = useMemo(() => {
     const name = exercise.trim();
     if (name === "") {
@@ -126,13 +128,13 @@ function PreviousBest({
     <p className="text-xs text-slate-400" aria-live="polite">
       {best ? (
         <>
-          Previous best:{" "}
+          {t("strength.previousBestPrefix")}{" "}
           <span className="font-medium text-emerald-300">
             {formatBestSet(best)}
           </span>
         </>
       ) : (
-        <span className="text-slate-500">No previous session logged</span>
+        <span className="text-slate-500">{t("strength.noPrevious")}</span>
       )}
     </p>
   );
@@ -147,6 +149,7 @@ export interface StrengthLoggerProps {
  * Form to log a strength session and save it as an {@link ActivityRecord}.
  */
 export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
+  const { t } = useTranslation();
   const defaultDate = initialDate ?? toIsoDateKey(new Date());
 
   // Previous-best lookups read the full history; writes also go through this
@@ -229,7 +232,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
 
     const logs = toExerciseLogs(exercises);
     if (logs.length === 0) {
-      setError("Add at least one exercise with a valid set before saving.");
+      setError(t("strength.errExercise"));
       return;
     }
 
@@ -249,7 +252,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
       resetForm();
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "Failed to save the session.",
+        cause instanceof Error ? cause.message : t("simple.errSave"),
       );
     } finally {
       setSaving(false);
@@ -257,10 +260,10 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
   }
 
   return (
-    <form className="space-y-6" onSubmit={handleSave} aria-label="Strength logger">
+    <form className="space-y-6" onSubmit={handleSave} aria-label={t("strength.label")}>
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Date</span>
+          <span className="font-medium text-slate-300">{t("strength.date")}</span>
           <input
             type="date"
             value={date}
@@ -270,19 +273,19 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">Duration (min)</span>
+          <span className="font-medium text-slate-300">{t("strength.duration")}</span>
           <input
             type="number"
             inputMode="numeric"
             min={0}
             value={durationMin}
             onChange={(e) => setDurationMin(e.target.value)}
-            placeholder="e.g. 60"
+            placeholder={t("strength.durationPlaceholder")}
             className={fieldClass}
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="font-medium text-slate-300">RPE (1–10)</span>
+          <span className="font-medium text-slate-300">{t("strength.rpe")}</span>
           <input
             type="number"
             inputMode="numeric"
@@ -290,7 +293,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
             max={10}
             value={rpe}
             onChange={(e) => setRpe(e.target.value)}
-            placeholder="optional"
+            placeholder={t("common.optional")}
             className={fieldClass}
           />
         </label>
@@ -305,7 +308,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
             <div className="flex items-end gap-3">
               <label className="flex-1 space-y-1 text-sm">
                 <span className="font-medium text-slate-300">
-                  Exercise {index + 1}
+                  {t("strength.exerciseN", { n: index + 1 })}
                 </span>
                 <input
                   type="text"
@@ -313,9 +316,9 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
                   onChange={(e) =>
                     updateExercise(exercise.id, { name: e.target.value })
                   }
-                  placeholder="e.g. Squat"
+                  placeholder={t("strength.exercisePlaceholder")}
                   className={fieldClass}
-                  aria-label={`Exercise ${index + 1} name`}
+                  aria-label={t("strength.exerciseNameAria", { n: index + 1 })}
                 />
               </label>
               {exercises.length > 1 && (
@@ -323,9 +326,9 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
                   type="button"
                   onClick={() => removeExercise(exercise.id)}
                   className="rounded-md px-2 py-2 text-sm text-slate-400 hover:bg-slate-800 hover:text-rose-300"
-                  aria-label={`Remove exercise ${index + 1}`}
+                  aria-label={t("strength.removeExerciseN", { n: index + 1 })}
                 >
-                  Remove
+                  {t("template.remove")}
                 </button>
               )}
             </div>
@@ -342,7 +345,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
               {exercise.sets.map((set, setIndex) => (
                 <li key={set.id} className="flex items-center gap-2">
                   <span className="w-12 shrink-0 text-xs text-slate-500">
-                    Set {setIndex + 1}
+                    {t("strength.setN", { n: setIndex + 1 })}
                   </span>
                   <input
                     type="number"
@@ -355,9 +358,12 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
                         weightKg: e.target.value,
                       })
                     }
-                    placeholder="kg"
+                    placeholder={t("strength.weightPlaceholder")}
                     className={fieldClass}
-                    aria-label={`Exercise ${index + 1} set ${setIndex + 1} weight in kilograms`}
+                    aria-label={t("strength.setWeightAria", {
+                      n: index + 1,
+                      s: setIndex + 1,
+                    })}
                   />
                   <input
                     type="number"
@@ -367,16 +373,22 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
                     onChange={(e) =>
                       updateSet(exercise.id, set.id, { reps: e.target.value })
                     }
-                    placeholder="reps"
+                    placeholder={t("strength.repsPlaceholder")}
                     className={fieldClass}
-                    aria-label={`Exercise ${index + 1} set ${setIndex + 1} reps`}
+                    aria-label={t("strength.setRepsAria", {
+                      n: index + 1,
+                      s: setIndex + 1,
+                    })}
                   />
                   {exercise.sets.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeSet(exercise.id, set.id)}
                       className="shrink-0 rounded-md px-2 py-2 text-xs text-slate-400 hover:bg-slate-800 hover:text-rose-300"
-                      aria-label={`Remove exercise ${index + 1} set ${setIndex + 1}`}
+                      aria-label={t("strength.removeSet", {
+                        n: index + 1,
+                        s: setIndex + 1,
+                      })}
                     >
                       ✕
                     </button>
@@ -390,7 +402,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
               onClick={() => addSet(exercise.id)}
               className="mt-3 rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
             >
-              + Add set
+              {t("strength.addSet")}
             </button>
           </li>
         ))}
@@ -401,7 +413,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
         onClick={addExercise}
         className="rounded-md border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
       >
-        + Add exercise
+        {t("strength.addExercise")}
       </button>
 
       {error && (
@@ -412,7 +424,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
 
       {savedCount > 0 && !error && (
         <p role="status" className="text-sm text-emerald-400">
-          Strength session saved.
+          {t("strength.savedSession")}
         </p>
       )}
 
@@ -422,7 +434,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
           disabled={!canSave}
           className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Save session"}
+          {saving ? t("action.saving") : t("strength.save")}
         </button>
       </div>
     </form>
