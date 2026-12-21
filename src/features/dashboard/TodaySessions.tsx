@@ -121,6 +121,7 @@ export function TodaySessions({ now = new Date() }: TodaySessionsProps) {
                 <div className="min-w-0">
                   <p className="font-medium text-slate-100">
                     {sportLabel(t, session.sport)}
+                    {session.templateName ? ` · ${session.templateName}` : ""}
                   </p>
                   <p className="mt-0.5 text-sm text-slate-400">
                     {formatDate(normalizeDateKey(session.date))}

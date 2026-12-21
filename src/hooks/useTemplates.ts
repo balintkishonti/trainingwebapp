@@ -1,7 +1,7 @@
 /**
  * Data-access hook for reusable {@link WorkoutTemplate}s.
  *
- * All reads and writes go through {@link ITemplateRepository} from
+ * All reads and writes go through {@link IWorkoutTemplateRepository} from
  * {@link RepositoriesProvider} (Requirement 3.3).
  */
 
@@ -20,6 +20,7 @@ export interface UseTemplatesResult
   create(input: NewWorkoutTemplate): Promise<WorkoutTemplate>;
   update(id: string, patch: Partial<WorkoutTemplate>): Promise<WorkoutTemplate>;
   remove(id: string): Promise<void>;
+  seedDefaults(): Promise<WorkoutTemplate[]>;
 }
 
 export function useTemplates(): UseTemplatesResult {
@@ -58,8 +59,14 @@ export function useTemplates(): UseTemplatesResult {
     [templates, refetch],
   );
 
+  const seedDefaults = useCallback(async () => {
+    const created = await templates.seedDefaults();
+    refetch();
+    return created;
+  }, [templates, refetch]);
+
   return useMemo(
-    () => ({ ...query, create, update, remove }),
-    [query, create, update, remove],
+    () => ({ ...query, create, update, remove, seedDefaults }),
+    [query, create, update, remove, seedDefaults],
   );
 }

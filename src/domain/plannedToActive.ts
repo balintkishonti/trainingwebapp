@@ -65,5 +65,7 @@ export function plannedToActive(
     recorder: { ...recorder },
     exercises: (planned.plannedExercises ?? []).map(expandPlannedExercise),
     sourcePlannedId: planned.id,
+    ...(planned.templateId ? { templateId: planned.templateId } : {}),
+    ...(planned.templateName ? { templateName: planned.templateName } : {}),
   };
 }

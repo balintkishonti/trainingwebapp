@@ -177,12 +177,20 @@ const weeklyGoalArb: fc.Arbitrary<WeeklyGoal> = fc
   )
   .map(([owned, body]) => ({ ...owned, ...body }));
 
+const templateExerciseArb = fc.record({
+  exerciseName: fc.string({ minLength: 1, maxLength: 16 }),
+  defaultSets: fc.integer({ min: 1, max: 8 }),
+  targetReps: fc.integer({ min: 1, max: 20 }),
+  notes: fc.option(fc.string({ maxLength: 24 }), { nil: undefined }),
+});
+
 const templateArb: fc.Arbitrary<WorkoutTemplate> = fc
   .tuple(
     ownedArb,
     fc.record({
       name: fc.string({ minLength: 1, maxLength: 24 }),
-      exercises: fc.array(fc.string({ minLength: 1, maxLength: 16 }), { maxLength: 8 }),
+      exercises: fc.array(templateExerciseArb, { maxLength: 8 }),
+      updatedAt: isoTimestampArb,
     }),
   )
   .map(([owned, body]) => ({ ...owned, ...body }));

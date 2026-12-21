@@ -88,6 +88,7 @@ export function RecentActivities() {
               <div className="min-w-0">
                 <p className="font-medium text-slate-100">
                   {sportLabel(t, activity.sport)}
+                  {activity.templateName ? ` · ${activity.templateName}` : ""}
                 </p>
                 <p className="mt-0.5 text-sm text-slate-400">
                   {formatDate(normalizeDateKey(activity.date))} · {measure(activity)}

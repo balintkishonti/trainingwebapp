@@ -17,7 +17,9 @@ import type {
   PlannedSession,
   Sport,
   UserRef,
+  WorkoutTemplate,
 } from "../../domain/types";
+import { useTemplates } from "../../hooks";
 import { useTranslation } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
 
@@ -36,7 +38,7 @@ const CUSTOM_SPORT = "__custom__";
 const STRENGTH: Sport = "strength";
 
 const fieldClass =
-  "w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm " +
+  "min-h-11 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm " +
   "text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 " +
   "focus:outline-none focus:ring-1 focus:ring-emerald-500";
 
@@ -47,6 +49,8 @@ export interface PlannedSessionFormValues {
   sport: Sport;
   participants: UserRef[];
   plannedExercises?: PlannedExercise[];
+  templateId?: string;
+  templateName?: string;
 }
 
 /** Draft row for a planned exercise (string-typed while editing). */
@@ -113,7 +117,18 @@ export function PlannedSessionForm({
   const [exercises, setExercises] = useState<ExerciseDraft[]>(
     initial?.plannedExercises?.map(toExerciseDraft) ?? [],
   );
+  const [templateId, setTemplateId] = useState<string | null>(
+    initial?.templateId ?? null,
+  );
+  const [templateName, setTemplateName] = useState<string | null>(
+    initial?.templateName ?? null,
+  );
   const [error, setError] = useState<string | null>(null);
+
+  const { data: templates } = useTemplates();
+  const templateList = [...(templates ?? [])].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
 
   const isCustom = sportChoice === CUSTOM_SPORT;
   const resolvedSport: Sport = isCustom ? customSport.trim() : sportChoice;
@@ -145,6 +160,23 @@ export function PlannedSessionForm({
 
   function removeExercise(index: number) {
     setExercises((list) => list.filter((_, i) => i !== index));
+  }
+
+  function loadTemplate(template: WorkoutTemplate) {
+    setExercises(
+      template.exercises.map((ex) => ({
+        exercise: ex.exerciseName,
+        plannedSets: String(ex.defaultSets),
+        plannedReps: String(ex.targetReps),
+      })),
+    );
+    setTemplateId(template.id);
+    setTemplateName(template.name);
+  }
+
+  function clearTemplate() {
+    setTemplateId(null);
+    setTemplateName(null);
   }
 
   function handleSubmit(event: React.FormEvent) {
@@ -189,6 +221,8 @@ export function PlannedSessionForm({
       sport: resolvedSport,
       participants: participantRefs,
       ...(plannedExercises ? { plannedExercises } : {}),
+      ...(isStrength && templateId ? { templateId } : {}),
+      ...(isStrength && templateName ? { templateName } : {}),
     });
   }
 
@@ -304,6 +338,45 @@ export function PlannedSessionForm({
           </button>
         </div>
       </fieldset>
+
+      {isStrength && templateList.length > 0 && (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-slate-300">
+            {t("planned.chooseSplit")}
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {templateList.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                onClick={() => loadTemplate(template)}
+                aria-pressed={templateId === template.id}
+                className={[
+                  "min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
+                  templateId === template.id
+                    ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
+                    : "border-slate-700 text-slate-200 hover:bg-slate-800",
+                ].join(" ")}
+              >
+                {template.name}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={clearTemplate}
+              aria-pressed={templateId === null}
+              className={[
+                "min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
+                templateId === null
+                  ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
+                  : "border-slate-700 text-slate-200 hover:bg-slate-800",
+              ].join(" ")}
+            >
+              {t("planned.noSplit")}
+            </button>
+          </div>
+        </fieldset>
+      )}
 
       {isStrength && (
         <fieldset className="space-y-3">

@@ -68,5 +68,7 @@ export function plannedToCompleted(
     rpe: options.rpe ?? null,
     payload,
     sourcePlannedId: planned.id,
+    ...(planned.templateId ? { templateId: planned.templateId } : {}),
+    ...(planned.templateName ? { templateName: planned.templateName } : {}),
   };
 }

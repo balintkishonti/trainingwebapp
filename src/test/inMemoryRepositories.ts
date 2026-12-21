@@ -27,8 +27,8 @@ import type {
   IdentityProvider,
   IGoalRepository,
   IPlannedSessionRepository,
-  ITemplateRepository,
   IWeeklyGoalRepository,
+  IWorkoutTemplateRepository,
   NewActivity,
   NewCalendarGoal,
   NewPlannedSession,
@@ -37,6 +37,7 @@ import type {
 } from "../data/contracts";
 import { LocalIdentityProvider } from "../data/identity";
 import { stampOwned } from "../data/ownership";
+import { DEFAULT_WORKOUT_TEMPLATES } from "../data/seedTemplates";
 
 /** Owner-stamped fields that a patch must not be able to reassign. */
 const OWNED_KEYS: ReadonlyArray<keyof Owned> = [
@@ -247,8 +248,8 @@ export class InMemoryWeeklyGoalRepository implements IWeeklyGoalRepository {
   }
 }
 
-/** In-memory {@link ITemplateRepository}. */
-export class InMemoryTemplateRepository implements ITemplateRepository {
+/** In-memory {@link IWorkoutTemplateRepository}. */
+export class InMemoryTemplateRepository implements IWorkoutTemplateRepository {
   private readonly rows = new Map<string, WorkoutTemplate>();
 
   constructor(
@@ -265,7 +266,8 @@ export class InMemoryTemplateRepository implements ITemplateRepository {
   }
 
   async create(input: NewWorkoutTemplate): Promise<WorkoutTemplate> {
-    const record = stampOwned<WorkoutTemplate>(input, this.identity);
+    const base = stampOwned<WorkoutTemplate>({ ...input, updatedAt: "" }, this.identity);
+    const record: WorkoutTemplate = { ...base, updatedAt: base.createdAt };
     this.rows.set(record.id, record);
     return record;
   }
@@ -275,12 +277,26 @@ export class InMemoryTemplateRepository implements ITemplateRepository {
     if (existing === undefined) {
       throw new Error(`Record not found: ${id}`);
     }
-    const updated = { ...existing, ...stripOwnedKeys(patch) };
+    const updated = {
+      ...existing,
+      ...stripOwnedKeys(patch),
+      updatedAt: new Date().toISOString(),
+    };
     this.rows.set(id, updated);
     return { ...updated };
   }
 
   async delete(id: string): Promise<void> {
     this.rows.delete(id);
+  }
+
+  async seedDefaults(): Promise<WorkoutTemplate[]> {
+    const have = new Set([...this.rows.values()].map((tpl) => tpl.name));
+    const created: WorkoutTemplate[] = [];
+    for (const def of DEFAULT_WORKOUT_TEMPLATES) {
+      if (have.has(def.name)) continue;
+      created.push(await this.create(def));
+    }
+    return created;
   }
 }

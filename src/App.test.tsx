@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { AppShell } from "./ui/AppShell";
 import { NAV_ITEMS } from "./ui/navigation";
 
@@ -15,9 +15,10 @@ describe("AppShell", () => {
       screen.getByRole("heading", { name: /multi-sport training log/i }),
     ).toBeInTheDocument();
 
+    const primaryNav = screen.getByRole("navigation", { name: "Primary" });
     for (const item of NAV_ITEMS) {
       expect(
-        screen.getByRole("button", { name: item.label }),
+        within(primaryNav).getByRole("button", { name: item.label }),
       ).toBeInTheDocument();
     }
   });
@@ -29,7 +30,10 @@ describe("AppShell", () => {
       </AppShell>,
     );
 
-    const runningButton = screen.getByRole("button", { name: "Running" });
+    const primaryNav = screen.getByRole("navigation", { name: "Primary" });
+    const runningButton = within(primaryNav).getByRole("button", {
+      name: "Running",
+    });
     expect(runningButton).toHaveAttribute("aria-current", "page");
   });
 });

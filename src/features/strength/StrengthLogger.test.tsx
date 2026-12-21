@@ -177,4 +177,93 @@ describe("StrengthLogger", () => {
       expect(screen.getByText(/no previous session logged/i)).toBeInTheDocument(),
     );
   });
+
+  it("pre-fills exercises and set rows when a split is chosen", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await repositories.templates.create({
+      name: "Push",
+      exercises: [
+        { exerciseName: "Bench Press", defaultSets: 3, targetReps: 8 },
+        { exerciseName: "Overhead Press", defaultSets: 2, targetReps: 10 },
+      ],
+    });
+    renderLogger(repositories);
+
+    await user.click(await screen.findByRole("button", { name: "Push" }));
+
+    // Both template exercises are loaded with their names pre-filled.
+    expect(screen.getByLabelText(/exercise 1 name/i)).toHaveValue("Bench Press");
+    expect(screen.getByLabelText(/exercise 2 name/i)).toHaveValue("Overhead Press");
+
+    // The first exercise has its three default set rows ready to log.
+    expect(
+      screen.getByLabelText(/exercise 1 set 3 weight in kilograms/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/exercise 1 set 4 weight in kilograms/i),
+    ).not.toBeInTheDocument();
+    // The second exercise has its two default set rows.
+    expect(
+      screen.getByLabelText(/exercise 2 set 2 weight in kilograms/i),
+    ).toBeInTheDocument();
+  });
+
+  it("saves the chosen split name on the activity record", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await repositories.templates.create({
+      name: "Push",
+      exercises: [{ exerciseName: "Bench Press", defaultSets: 1, targetReps: 8 }],
+    });
+    renderLogger(repositories);
+
+    await user.click(await screen.findByRole("button", { name: "Push" }));
+    await user.type(
+      screen.getByLabelText(/exercise 1 set 1 weight in kilograms/i),
+      "100",
+    );
+    await user.type(screen.getByLabelText(/exercise 1 set 1 reps/i), "8");
+    await user.click(screen.getByRole("button", { name: /save session/i }));
+
+    await waitFor(async () => {
+      const saved = await repositories.activities.list({ sport: "strength" });
+      expect(saved).toHaveLength(1);
+    });
+    const saved = await repositories.activities.list({ sport: "strength" });
+    expect(saved[0]?.templateName).toBe("Push");
+  });
+
+  it("shows the exercise's last logged weight and reps as the set placeholder", async () => {
+    const user = userEvent.setup();
+    const repositories = makeRepositories();
+    await repositories.activities.create({
+      date: "2026-03-01",
+      sport: "strength",
+      durationMin: 50,
+      rpe: 7,
+      payload: {
+        kind: "strength",
+        exercises: [
+          { exercise: "Bench Press", sets: [{ weightKg: 90, reps: 6 }] },
+        ],
+      },
+    });
+    await repositories.templates.create({
+      name: "Push",
+      exercises: [{ exerciseName: "Bench Press", defaultSets: 1, targetReps: 8 }],
+    });
+    renderLogger(repositories, "2026-03-20");
+
+    await user.click(await screen.findByRole("button", { name: "Push" }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText(/exercise 1 set 1 weight in kilograms/i),
+      ).toHaveAttribute("placeholder", "90"),
+    );
+    expect(
+      screen.getByLabelText(/exercise 1 set 1 reps/i),
+    ).toHaveAttribute("placeholder", "6");
+  });
 });

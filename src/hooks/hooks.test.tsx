@@ -269,7 +269,10 @@ describe("useTemplates", () => {
 
     const input: NewWorkoutTemplate = {
       name: "Push day",
-      exercises: ["Bench press", "Overhead press"],
+      exercises: [
+        { exerciseName: "Bench press", defaultSets: 4, targetReps: 8 },
+        { exerciseName: "Overhead press", defaultSets: 3, targetReps: 10 },
+      ],
     };
     let id = "";
     await act(async () => {

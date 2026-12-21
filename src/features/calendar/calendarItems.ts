@@ -57,7 +57,9 @@ export function activityToEntry(activity: ActivityRecord): CalendarEntry {
     id: activity.id,
     date: activity.date,
     kind: "activity",
-    label: activity.sport,
+    label: activity.templateName
+      ? `${activity.sport} · ${activity.templateName}`
+      : activity.sport,
     sport: activity.sport,
     source: activity,
   };
@@ -66,11 +68,12 @@ export function activityToEntry(activity: ActivityRecord): CalendarEntry {
 /** Project a planned session onto the calendar grid. */
 export function plannedToEntry(planned: PlannedSession): CalendarEntry {
   const time = planned.time ? `${planned.time} ` : "";
+  const split = planned.templateName ? ` · ${planned.templateName}` : "";
   return {
     id: planned.id,
     date: planned.date,
     kind: "planned",
-    label: `${time}${planned.sport}`.trim(),
+    label: `${time}${planned.sport}${split}`.trim(),
     sport: planned.sport,
     source: planned,
   };

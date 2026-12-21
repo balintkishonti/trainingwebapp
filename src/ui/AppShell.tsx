@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NAV_ITEMS, type NavKey } from "./navigation";
+import { BOTTOM_NAV_ITEMS, NAV_ITEMS, type NavKey } from "./navigation";
 import { useTranslation } from "../i18n";
 
 interface AppShellProps {
@@ -92,11 +92,44 @@ export function AppShell({ active, onNavigate, children }: AppShellProps) {
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-20 md:pb-6">
+        {children}
+      </main>
 
       <footer className="border-t border-slate-800 px-4 py-3 text-center text-xs text-slate-500">
         {t("shell.footer")}
       </footer>
+
+      <nav
+        aria-label={t("nav.bottom")}
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-800 bg-slate-900/95 backdrop-blur md:hidden"
+      >
+        <ul className="mx-auto flex max-w-5xl">
+          {BOTTOM_NAV_ITEMS.map((item) => {
+            const isActive = item.key === active;
+            return (
+              <li key={item.key} className="flex-1">
+                <button
+                  type="button"
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => onNavigate(item.key)}
+                  className={[
+                    "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] font-medium transition-colors",
+                    isActive
+                      ? "text-emerald-300"
+                      : "text-slate-400 hover:text-slate-100",
+                  ].join(" ")}
+                >
+                  <span aria-hidden="true" className="text-lg leading-none">
+                    {item.icon}
+                  </span>
+                  <span className="truncate">{t(NAV_LABEL_KEYS[item.key])}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </div>
   );
 }

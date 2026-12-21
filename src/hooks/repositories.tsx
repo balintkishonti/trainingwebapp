@@ -19,8 +19,8 @@ import type {
   IActivityRepository,
   IGoalRepository,
   IPlannedSessionRepository,
-  ITemplateRepository,
   IWeeklyGoalRepository,
+  IWorkoutTemplateRepository,
 } from "../data/contracts";
 import {
   DexieActivityRepository,
@@ -36,7 +36,7 @@ export interface Repositories {
   planned: IPlannedSessionRepository;
   goals: IGoalRepository;
   weeklyGoals: IWeeklyGoalRepository;
-  templates: ITemplateRepository;
+  templates: IWorkoutTemplateRepository;
 }
 
 /**

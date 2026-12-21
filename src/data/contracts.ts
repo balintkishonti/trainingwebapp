@@ -23,7 +23,12 @@ export type NewPlannedSession = Omit<PlannedSession, keyof Owned> & Partial<User
 
 export type NewWeeklyGoal = Omit<WeeklyGoal, keyof Owned> & Partial<UserRef>;
 
-export type NewWorkoutTemplate = Omit<WorkoutTemplate, keyof Owned> & Partial<UserRef>;
+/**
+ * Workout template creation input. `updatedAt` is stamped by the repository at
+ * creation time (set equal to `createdAt`), so it is omitted from the input.
+ */
+export type NewWorkoutTemplate = Omit<WorkoutTemplate, keyof Owned | "updatedAt"> &
+  Partial<UserRef>;
 
 /**
  * Calendar goal creation input. `status` defaults to `in_progress`
@@ -81,14 +86,26 @@ export interface IWeeklyGoalRepository {
   delete(id: string): Promise<void>;
 }
 
-/** Repository for reusable workout templates. */
-export interface ITemplateRepository {
+/**
+ * Repository for reusable workout templates (splits such as Push/Pull/Legs).
+ *
+ * `seedDefaults` installs the factory default splits for any that are missing,
+ * returning the templates it created (empty when all defaults already exist).
+ */
+export interface IWorkoutTemplateRepository {
   list(): Promise<WorkoutTemplate[]>;
   get(id: string): Promise<WorkoutTemplate | undefined>;
   create(input: NewWorkoutTemplate): Promise<WorkoutTemplate>;
   update(id: string, patch: Partial<WorkoutTemplate>): Promise<WorkoutTemplate>;
   delete(id: string): Promise<void>;
+  seedDefaults(): Promise<WorkoutTemplate[]>;
 }
+
+/**
+ * @deprecated Use {@link IWorkoutTemplateRepository}. Retained as an alias so
+ * existing imports keep compiling while call sites migrate.
+ */
+export type ITemplateRepository = IWorkoutTemplateRepository;
 
 /** Data export/import service backing the Settings area. */
 export interface PortService {

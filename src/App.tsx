@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AppShell } from "./ui/AppShell";
 import { type NavKey } from "./ui/navigation";
 import { useTranslation } from "./i18n";
-import { StrengthLogger } from "./features/strength";
+import { StrengthLogger, WorkoutTemplateManager } from "./features/strength";
 import { RunningLogger } from "./features/running";
 import { SimpleSportsLogger } from "./features/simple";
 import { PlannedSessionManager } from "./features/planner";
@@ -40,7 +40,10 @@ export default function App() {
             <CalendarGoalsManager />
           </div>
         ) : active === "strength" ? (
-          <StrengthLogger />
+          <div className="space-y-10">
+            <StrengthLogger />
+            <WorkoutTemplateManager />
+          </div>
         ) : active === "running" ? (
           <RunningLogger />
         ) : active === "simple" ? (

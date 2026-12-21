@@ -122,7 +122,11 @@ function seedRecords(): {
         ...owner,
         createdAt,
         name: "Lower body",
-        exercises: ["Squat", "Deadlift"],
+        exercises: [
+          { exerciseName: "Squat", defaultSets: 4, targetReps: 6 },
+          { exerciseName: "Deadlift", defaultSets: 3, targetReps: 5 },
+        ],
+        updatedAt: createdAt,
       },
     ],
     shared: [],

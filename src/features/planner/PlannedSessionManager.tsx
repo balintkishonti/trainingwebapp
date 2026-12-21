@@ -81,6 +81,8 @@ export function PlannedSessionManager() {
             sport: values.sport,
             participants: values.participants,
             plannedExercises: values.plannedExercises,
+            templateId: values.templateId,
+            templateName: values.templateName,
           });
         } else {
           const input: NewPlannedSession = {
@@ -90,6 +92,10 @@ export function PlannedSessionManager() {
             participants: values.participants,
             ...(values.plannedExercises
               ? { plannedExercises: values.plannedExercises }
+              : {}),
+            ...(values.templateId ? { templateId: values.templateId } : {}),
+            ...(values.templateName
+              ? { templateName: values.templateName }
               : {}),
           };
           await create(input);
@@ -198,6 +204,9 @@ export function PlannedSessionManager() {
                             {session.time}
                           </span>{" "}
                           · {sportLabel(t, session.sport)}
+                          {session.templateName
+                            ? ` · ${session.templateName}`
+                            : ""}
                         </p>
                         {session.participants.length > 0 && (
                           <p className="mt-1 text-sm text-slate-400">

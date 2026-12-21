@@ -2,13 +2,18 @@
  * Strength session logger.
  *
  * Lets the user record one or more exercises, each with one or more sets
- * capturing weight in kilograms and repetition count (Requirement 10.2). For
- * every named exercise it shows the best set from the user's most recent prior
- * strength session containing that exercise, computed by the pure domain
- * selector {@link previousBestSet} (Requirement 10.3). Saving persists the
- * session as an {@link ActivityRecord} with a `strength` payload through the
- * {@link useActivities} data-access hook; the UI never touches Dexie directly
- * (Requirement 10.6).
+ * capturing weight in kilograms and repetition count. For every named exercise
+ * it shows the best set from the user's most recent prior strength session
+ * containing that exercise, computed by the pure domain selector
+ * {@link previousBestSet}. A workout split (template) can be loaded from the
+ * quick-selector at the top: this pre-fills the exercises and their default set
+ * rows, and each empty set shows the exercise's last logged weight × reps as a
+ * faint placeholder. The current exercise list can also be saved back as a new
+ * template with the "Save as template" button.
+ *
+ * Saving persists the session as an {@link ActivityRecord} with a `strength`
+ * payload through the {@link useActivities} data-access hook; the UI never
+ * touches Dexie directly.
  */
 
 import { useMemo, useState } from "react";
@@ -16,10 +21,11 @@ import type {
   ActivityRecord,
   ExerciseLog,
   SetEntry,
+  WorkoutTemplate,
 } from "../../domain/types";
 import { previousBestSet } from "../../domain/aggregations";
 import { toIsoDateKey } from "../../domain/dates";
-import { useActivities } from "../../hooks";
+import { useActivities, useTemplates } from "../../hooks";
 import { useTranslation } from "../../i18n";
 
 /** A set being edited: numeric inputs are held as strings until parsed. */
@@ -47,8 +53,21 @@ function makeDraftSet(): DraftSet {
   return { id: nextDraftId("set"), weightKg: "", reps: "" };
 }
 
-function makeDraftExercise(): DraftExercise {
-  return { id: nextDraftId("ex"), name: "", sets: [makeDraftSet()] };
+function makeDraftExercise(name = ""): DraftExercise {
+  return { id: nextDraftId("ex"), name, sets: [makeDraftSet()] };
+}
+
+/** Build draft exercises from a template, pre-filling the default set rows. */
+function draftExercisesFromTemplate(template: WorkoutTemplate): DraftExercise[] {
+  if (template.exercises.length === 0) return [makeDraftExercise()];
+  return template.exercises.map((ex) => {
+    const setCount = Math.max(1, Math.trunc(ex.defaultSets || 1));
+    return {
+      id: nextDraftId("ex"),
+      name: ex.exerciseName,
+      sets: Array.from({ length: setCount }, () => makeDraftSet()),
+    };
+  });
 }
 
 /** Parse a non-negative finite number from an input string, else null. */
@@ -94,7 +113,7 @@ function formatBestSet(best: { weightKg: number; reps: number }): string {
 }
 
 const fieldClass =
-  "w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm " +
+  "min-h-11 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm " +
   "text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 " +
   "focus:outline-none focus:ring-1 focus:ring-emerald-500";
 
@@ -155,6 +174,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
   // Previous-best lookups read the full history; writes also go through this
   // hook so the list refetches after a save.
   const { data: history, create } = useActivities({ sport: "strength" });
+  const { data: templates, create: createTemplate } = useTemplates();
 
   const [date, setDate] = useState(defaultDate);
   const [durationMin, setDurationMin] = useState("");
@@ -162,11 +182,43 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
   const [exercises, setExercises] = useState<DraftExercise[]>([
     makeDraftExercise(),
   ]);
+  const [templateId, setTemplateId] = useState<string | null>(null);
+  const [templateName, setTemplateName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [savedTemplate, setSavedTemplate] = useState(false);
 
   const historyRecords = history ?? [];
+  const templateList = useMemo(
+    () => [...(templates ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+    [templates],
+  );
+
+  /** Previous best set for an exercise, used as the set-input placeholder. */
+  function placeholderFor(exerciseName: string): { weight: string; reps: string } {
+    const name = exerciseName.trim();
+    if (name === "") {
+      return { weight: t("strength.weightPlaceholder"), reps: t("strength.repsPlaceholder") };
+    }
+    const best = previousBestSet(historyRecords, name, date);
+    if (best === null) {
+      return { weight: t("strength.weightPlaceholder"), reps: t("strength.repsPlaceholder") };
+    }
+    return { weight: String(best.weightKg), reps: String(best.reps) };
+  }
+
+  function loadEmptyTemplate() {
+    setExercises([makeDraftExercise()]);
+    setTemplateId(null);
+    setTemplateName(null);
+  }
+
+  function loadTemplate(template: WorkoutTemplate) {
+    setExercises(draftExercisesFromTemplate(template));
+    setTemplateId(template.id);
+    setTemplateName(template.name);
+  }
 
   function updateExercise(id: string, patch: Partial<DraftExercise>) {
     setExercises((prev) =>
@@ -221,10 +273,15 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
     setDurationMin("");
     setRpe("");
     setExercises([makeDraftExercise()]);
+    setTemplateId(null);
+    setTemplateName(null);
   }
 
   const parsedLogs = toExerciseLogs(exercises);
   const canSave = !saving && date !== "" && parsedLogs.length > 0;
+  const namedExerciseCount = exercises.filter(
+    (ex) => ex.name.trim() !== "",
+  ).length;
 
   async function handleSave(event: React.FormEvent) {
     event.preventDefault();
@@ -247,6 +304,8 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
         durationMin: duration ?? 0,
         rpe: rpeValue === null ? null : rpeValue,
         payload: { kind: "strength", exercises: logs },
+        ...(templateId ? { templateId } : {}),
+        ...(templateName ? { templateName } : {}),
       });
       setSavedCount((n) => n + 1);
       resetForm();
@@ -259,8 +318,83 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
     }
   }
 
+  async function handleSaveAsTemplate() {
+    setError(null);
+    setSavedTemplate(false);
+    const templateExercises = exercises
+      .map((ex) => {
+        const name = ex.name.trim();
+        const sets = ex.sets.length;
+        const firstReps = parseNumber(ex.sets[0]?.reps ?? "");
+        return {
+          exerciseName: name,
+          defaultSets: Math.max(1, sets),
+          targetReps: firstReps ?? 10,
+        };
+      })
+      .filter((ex) => ex.exerciseName !== "");
+
+    if (templateExercises.length === 0) {
+      setError(t("strength.errTemplateExercise"));
+      return;
+    }
+
+    const name = window.prompt(t("strength.templateNamePrompt"));
+    if (name === null) return;
+    const trimmed = name.trim();
+    if (trimmed === "") return;
+
+    const created = await createTemplate({
+      name: trimmed,
+      exercises: templateExercises,
+    });
+    setTemplateId(created.id);
+    setTemplateName(created.name);
+    setSavedTemplate(true);
+  }
+
   return (
     <form className="space-y-6" onSubmit={handleSave} aria-label={t("strength.label")}>
+      <section
+        aria-label={t("strength.chooseSplit")}
+        className="space-y-2 rounded-lg border border-slate-800 bg-slate-900/40 p-4"
+      >
+        <p className="text-sm font-medium text-slate-300">
+          {t("strength.chooseSplit")}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {templateList.map((template) => (
+            <button
+              key={template.id}
+              type="button"
+              onClick={() => loadTemplate(template)}
+              aria-pressed={templateId === template.id}
+              className={[
+                "min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
+                templateId === template.id
+                  ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
+                  : "border-slate-700 text-slate-200 hover:bg-slate-800",
+              ].join(" ")}
+            >
+              {template.name}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={loadEmptyTemplate}
+            aria-pressed={templateId === null}
+            className={[
+              "min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
+              templateId === null
+                ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
+                : "border-slate-700 text-slate-200 hover:bg-slate-800",
+            ].join(" ")}
+          >
+            {t("strength.emptyWorkout")}
+          </button>
+        </div>
+      </section>
+
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="space-y-1 text-sm">
           <span className="font-medium text-slate-300">{t("strength.date")}</span>
@@ -300,125 +434,144 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
       </div>
 
       <ul className="space-y-4">
-        {exercises.map((exercise, index) => (
-          <li
-            key={exercise.id}
-            className="rounded-lg border border-slate-800 bg-slate-900/40 p-4"
-          >
-            <div className="flex items-end gap-3">
-              <label className="flex-1 space-y-1 text-sm">
-                <span className="font-medium text-slate-300">
-                  {t("strength.exerciseN", { n: index + 1 })}
-                </span>
-                <input
-                  type="text"
-                  value={exercise.name}
-                  onChange={(e) =>
-                    updateExercise(exercise.id, { name: e.target.value })
-                  }
-                  placeholder={t("strength.exercisePlaceholder")}
-                  className={fieldClass}
-                  aria-label={t("strength.exerciseNameAria", { n: index + 1 })}
-                />
-              </label>
-              {exercises.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeExercise(exercise.id)}
-                  className="rounded-md px-2 py-2 text-sm text-slate-400 hover:bg-slate-800 hover:text-rose-300"
-                  aria-label={t("strength.removeExerciseN", { n: index + 1 })}
-                >
-                  {t("template.remove")}
-                </button>
-              )}
-            </div>
-
-            <div className="mt-2">
-              <PreviousBest
-                history={historyRecords}
-                exercise={exercise.name}
-                before={date}
-              />
-            </div>
-
-            <ul className="mt-3 space-y-2">
-              {exercise.sets.map((set, setIndex) => (
-                <li key={set.id} className="flex items-center gap-2">
-                  <span className="w-12 shrink-0 text-xs text-slate-500">
-                    {t("strength.setN", { n: setIndex + 1 })}
+        {exercises.map((exercise, index) => {
+          const placeholder = placeholderFor(exercise.name);
+          return (
+            <li
+              key={exercise.id}
+              className="rounded-lg border border-slate-800 bg-slate-900/40 p-4"
+            >
+              <div className="flex items-end gap-3">
+                <label className="flex-1 space-y-1 text-sm">
+                  <span className="font-medium text-slate-300">
+                    {t("strength.exerciseN", { n: index + 1 })}
                   </span>
                   <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="any"
-                    value={set.weightKg}
+                    type="text"
+                    value={exercise.name}
                     onChange={(e) =>
-                      updateSet(exercise.id, set.id, {
-                        weightKg: e.target.value,
-                      })
+                      updateExercise(exercise.id, { name: e.target.value })
                     }
-                    placeholder={t("strength.weightPlaceholder")}
+                    placeholder={t("strength.exercisePlaceholder")}
                     className={fieldClass}
-                    aria-label={t("strength.setWeightAria", {
-                      n: index + 1,
-                      s: setIndex + 1,
-                    })}
+                    aria-label={t("strength.exerciseNameAria", { n: index + 1 })}
                   />
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    value={set.reps}
-                    onChange={(e) =>
-                      updateSet(exercise.id, set.id, { reps: e.target.value })
-                    }
-                    placeholder={t("strength.repsPlaceholder")}
-                    className={fieldClass}
-                    aria-label={t("strength.setRepsAria", {
-                      n: index + 1,
-                      s: setIndex + 1,
-                    })}
-                  />
-                  {exercise.sets.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeSet(exercise.id, set.id)}
-                      className="shrink-0 rounded-md px-2 py-2 text-xs text-slate-400 hover:bg-slate-800 hover:text-rose-300"
-                      aria-label={t("strength.removeSet", {
+                </label>
+                {exercises.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeExercise(exercise.id)}
+                    className="min-h-11 rounded-md px-2 py-2 text-sm text-slate-400 hover:bg-slate-800 hover:text-rose-300"
+                    aria-label={t("strength.removeExerciseN", { n: index + 1 })}
+                  >
+                    {t("template.remove")}
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-2">
+                <PreviousBest
+                  history={historyRecords}
+                  exercise={exercise.name}
+                  before={date}
+                />
+              </div>
+
+              <ul className="mt-3 space-y-2">
+                {exercise.sets.map((set, setIndex) => (
+                  <li key={set.id} className="flex items-center gap-2">
+                    <span className="w-12 shrink-0 text-xs text-slate-500">
+                      {t("strength.setN", { n: setIndex + 1 })}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="any"
+                      value={set.weightKg}
+                      onChange={(e) =>
+                        updateSet(exercise.id, set.id, {
+                          weightKg: e.target.value,
+                        })
+                      }
+                      placeholder={placeholder.weight}
+                      className={fieldClass}
+                      aria-label={t("strength.setWeightAria", {
                         n: index + 1,
                         s: setIndex + 1,
                       })}
-                    >
-                      ✕
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
+                    />
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      value={set.reps}
+                      onChange={(e) =>
+                        updateSet(exercise.id, set.id, { reps: e.target.value })
+                      }
+                      placeholder={placeholder.reps}
+                      className={fieldClass}
+                      aria-label={t("strength.setRepsAria", {
+                        n: index + 1,
+                        s: setIndex + 1,
+                      })}
+                    />
+                    {exercise.sets.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeSet(exercise.id, set.id)}
+                        className="min-h-11 shrink-0 rounded-md px-2 py-2 text-xs text-slate-400 hover:bg-slate-800 hover:text-rose-300"
+                        aria-label={t("strength.removeSet", {
+                          n: index + 1,
+                          s: setIndex + 1,
+                        })}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
 
-            <button
-              type="button"
-              onClick={() => addSet(exercise.id)}
-              className="mt-3 rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
-            >
-              {t("strength.addSet")}
-            </button>
-          </li>
-        ))}
+              <button
+                type="button"
+                onClick={() => addSet(exercise.id)}
+                className="mt-3 min-h-11 rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
+              >
+                {t("strength.addSet")}
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
-      <button
-        type="button"
-        onClick={addExercise}
-        className="rounded-md border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
-      >
-        {t("strength.addExercise")}
-      </button>
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={addExercise}
+          className="min-h-11 rounded-md border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+        >
+          {t("strength.addExercise")}
+        </button>
+        <button
+          type="button"
+          onClick={handleSaveAsTemplate}
+          disabled={namedExerciseCount === 0}
+          className="min-h-11 rounded-md border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {t("strength.saveAsTemplate")}
+        </button>
+      </div>
 
       {error && (
         <p role="alert" className="text-sm text-rose-400">
           {error}
+        </p>
+      )}
+
+      {savedTemplate && !error && (
+        <p role="status" className="text-sm text-emerald-400">
+          {t("strength.templateSaved")}
         </p>
       )}
 
@@ -432,7 +585,7 @@ export function StrengthLogger({ initialDate }: StrengthLoggerProps) {
         <button
           type="submit"
           disabled={!canSave}
-          className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? t("action.saving") : t("strength.save")}
         </button>

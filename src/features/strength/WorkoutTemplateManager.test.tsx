@@ -72,12 +72,39 @@ describe("WorkoutTemplateManager", () => {
 
     const item = await screen.findByText("Push day");
     expect(item).toBeInTheDocument();
-    expect(screen.getByText(/Bench press · Overhead press/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Bench press 3×10 · Overhead press 3×10/),
+    ).toBeInTheDocument();
 
     const stored = await repositories.templates.list();
     expect(stored).toHaveLength(1);
     expect(stored[0]?.name).toBe("Push day");
-    expect(stored[0]?.exercises).toEqual(["Bench press", "Overhead press"]);
+    expect(stored[0]?.exercises).toEqual([
+      { exerciseName: "Bench press", defaultSets: 3, targetReps: 10, notes: undefined },
+      { exerciseName: "Overhead press", defaultSets: 3, targetReps: 10, notes: undefined },
+    ]);
+  });
+
+  it("loads the factory default splits", async () => {
+    const user = userEvent.setup();
+    const { repositories } = renderManager();
+
+    await user.click(
+      await screen.findByRole("button", { name: /load default templates/i }),
+    );
+
+    expect(await screen.findByText("Push")).toBeInTheDocument();
+    expect(screen.getByText("Pull")).toBeInTheDocument();
+    expect(screen.getByText("Legs")).toBeInTheDocument();
+
+    const stored = await repositories.templates.list();
+    expect(stored.map((tpl) => tpl.name).sort()).toEqual([
+      "Arms & Shoulders",
+      "Legs",
+      "Pull",
+      "Push",
+      "Upper Body",
+    ]);
   });
 
   it("requires a name before creating", async () => {
@@ -96,7 +123,7 @@ describe("WorkoutTemplateManager", () => {
     const repositories = makeRepositories();
     await repositories.templates.create({
       name: "Legs",
-      exercises: ["Squat"],
+      exercises: [{ exerciseName: "Squat", defaultSets: 4, targetReps: 6 }],
     });
     renderManager(repositories);
 
@@ -113,7 +140,10 @@ describe("WorkoutTemplateManager", () => {
     expect(await screen.findByText("Leg day")).toBeInTheDocument();
     const stored = await repositories.templates.list();
     expect(stored[0]?.name).toBe("Leg day");
-    expect(stored[0]?.exercises).toEqual(["Squat", "Lunge"]);
+    expect(stored[0]?.exercises).toEqual([
+      { exerciseName: "Squat", defaultSets: 4, targetReps: 6, notes: undefined },
+      { exerciseName: "Lunge", defaultSets: 3, targetReps: 10, notes: undefined },
+    ]);
   });
 
   describe("delete", () => {
@@ -129,7 +159,7 @@ describe("WorkoutTemplateManager", () => {
       const repositories = makeRepositories();
       await repositories.templates.create({
         name: "Pull",
-        exercises: ["Row"],
+        exercises: [{ exerciseName: "Row", defaultSets: 3, targetReps: 10 }],
       });
       renderManager(repositories);
 
@@ -150,7 +180,10 @@ describe("WorkoutTemplateManager", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     const user = userEvent.setup();
     const repositories = makeRepositories();
-    await repositories.templates.create({ name: "Core", exercises: ["Plank"] });
+    await repositories.templates.create({
+      name: "Core",
+      exercises: [{ exerciseName: "Plank", defaultSets: 3, targetReps: 30 }],
+    });
     renderManager(repositories);
 
     await user.click(await screen.findByRole("button", { name: /delete/i }));

@@ -27,8 +27,8 @@ import type {
   IdentityProvider,
   IGoalRepository,
   IPlannedSessionRepository,
-  ITemplateRepository,
   IWeeklyGoalRepository,
+  IWorkoutTemplateRepository,
   NewActivity,
   NewCalendarGoal,
   NewPlannedSession,
@@ -38,6 +38,7 @@ import type {
 import { db, type TrainingLogDB } from "./db";
 import { LocalIdentityProvider } from "./identity";
 import { stampOwned } from "./ownership";
+import { DEFAULT_WORKOUT_TEMPLATES } from "./seedTemplates";
 
 /**
  * Repository for completed {@link ActivityRecord}s.
@@ -238,8 +239,8 @@ export class DexieWeeklyGoalRepository implements IWeeklyGoalRepository {
   }
 }
 
-/** Repository for reusable {@link WorkoutTemplate}s. */
-export class DexieTemplateRepository implements ITemplateRepository {
+/** Repository for reusable {@link WorkoutTemplate}s (workout splits). */
+export class DexieTemplateRepository implements IWorkoutTemplateRepository {
   constructor(
     private readonly identity: IdentityProvider = new LocalIdentityProvider(),
     private readonly database: TrainingLogDB = db,
@@ -254,18 +255,47 @@ export class DexieTemplateRepository implements ITemplateRepository {
   }
 
   async create(input: NewWorkoutTemplate): Promise<WorkoutTemplate> {
-    const record = stampOwned<WorkoutTemplate>(input, this.identity);
+    const record = stampTemplate(input, this.identity);
     await this.database.templates.add(record);
     return record;
   }
 
   async update(id: string, patch: Partial<WorkoutTemplate>): Promise<WorkoutTemplate> {
-    return updateById<WorkoutTemplate>(this.database.templates, id, patch);
+    return updateById<WorkoutTemplate>(this.database.templates, id, {
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   async delete(id: string): Promise<void> {
     await this.database.templates.delete(id);
   }
+
+  async seedDefaults(): Promise<WorkoutTemplate[]> {
+    const existing = await this.database.templates.toArray();
+    const have = new Set(existing.map((tpl) => tpl.name));
+    const created: WorkoutTemplate[] = [];
+    for (const def of DEFAULT_WORKOUT_TEMPLATES) {
+      if (have.has(def.name)) continue;
+      const record = stampTemplate(def, this.identity);
+      await this.database.templates.add(record);
+      created.push(record);
+    }
+    return created;
+  }
+}
+
+/**
+ * Stamp a new {@link WorkoutTemplate}: owner fields via {@link stampOwned},
+ * plus `updatedAt` initialized to the stamped `createdAt` so a never-edited
+ * template reports a consistent pair.
+ */
+function stampTemplate(
+  input: NewWorkoutTemplate,
+  identity: IdentityProvider,
+): WorkoutTemplate {
+  const base = stampOwned<WorkoutTemplate>({ ...input, updatedAt: "" }, identity);
+  return { ...base, updatedAt: base.createdAt };
 }
 
 /**

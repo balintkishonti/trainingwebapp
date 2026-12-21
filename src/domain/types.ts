@@ -54,6 +54,19 @@ export interface PlannedExercise {
   plannedReps: number;
 }
 
+/**
+ * One exercise within a {@link WorkoutTemplate} (a reusable split such as
+ * Push/Pull/Legs). Carries the exercise name, the default number of sets to
+ * pre-fill when the template is loaded into a logger, the target rep count, and
+ * optional free-text notes.
+ */
+export interface TemplateExercise {
+  exerciseName: string;
+  defaultSets: number;
+  targetReps: number;
+  notes?: string;
+}
+
 /** Sport-specific payload of an activity, discriminated on `kind`. */
 export type ActivityPayload =
   | { kind: "strength"; exercises: ExerciseLog[] }
@@ -71,6 +84,10 @@ export interface ActivityRecord extends Owned {
   payload: ActivityPayload;
   /** Set when the activity was started from a {@link PlannedSession}. */
   sourcePlannedId?: string;
+  /** Workout template (split) this strength session was logged from, if any. */
+  templateId?: string;
+  /** Denormalized split name (e.g. "Push") for display without a lookup. */
+  templateName?: string;
 }
 
 /** A planned (scheduled) session. */
@@ -83,6 +100,10 @@ export interface PlannedSession extends Owned {
   participants: UserRef[];
   /** Strength only. */
   plannedExercises?: PlannedExercise[];
+  /** Workout template (split) this session was planned from, if any. */
+  templateId?: string;
+  /** Denormalized split name (e.g. "Push") for display without a lookup. */
+  templateName?: string;
 }
 
 /** A goal pinned to a target date on the calendar. */
@@ -103,10 +124,18 @@ export interface WeeklyGoal extends Owned {
   targetsBySport: Record<Sport, number>;
 }
 
-/** A reusable named list of exercises. */
+/**
+ * A reusable named workout split (e.g. Push, Pull, Legs).
+ *
+ * Each template carries an ordered list of {@link TemplateExercise}s with their
+ * default set counts and target reps, so loading a split into the strength
+ * logger pre-fills the exercises and set rows ready to log.
+ */
 export interface WorkoutTemplate extends Owned {
   name: string;
-  exercises: string[];
+  exercises: TemplateExercise[];
+  /** ISO timestamp of the last edit; equals {@link Owned.createdAt} on create. */
+  updatedAt: string;
 }
 
 /** A planned session plus per-participant logs. */
@@ -130,6 +159,9 @@ export interface ActiveSessionDraft {
   recorder: UserRef;
   exercises: ExerciseLog[];
   sourcePlannedId?: string;
+  /** Workout template (split) carried over from the planned session, if any. */
+  templateId?: string;
+  templateName?: string;
 }
 
 /**

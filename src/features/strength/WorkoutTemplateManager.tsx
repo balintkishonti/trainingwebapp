@@ -24,7 +24,8 @@ type EditorState =
 /** Full-screen-agnostic panel for managing reusable workout templates. */
 export function WorkoutTemplateManager() {
   const { t } = useTranslation();
-  const { data, loading, error, create, update, remove } = useTemplates();
+  const { data, loading, error, create, update, remove, seedDefaults } =
+    useTemplates();
   const [editor, setEditor] = useState<EditorState>({ mode: "closed" });
   const [busy, setBusy] = useState(false);
 
@@ -59,6 +60,15 @@ export function WorkoutTemplateManager() {
     [editor, create, update],
   );
 
+  const handleSeed = useCallback(async () => {
+    setBusy(true);
+    try {
+      await seedDefaults();
+    } finally {
+      setBusy(false);
+    }
+  }, [seedDefaults]);
+
   const handleDelete = useCallback(
     async (template: WorkoutTemplate) => {
       const confirmed = window.confirm(
@@ -92,13 +102,23 @@ export function WorkoutTemplateManager() {
           </p>
         </div>
         {editor.mode === "closed" && (
-          <button
-            type="button"
-            onClick={() => setEditor({ mode: "create" })}
-            className="whitespace-nowrap rounded-md bg-emerald-500/90 px-3 py-2 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400"
-          >
-            {t("template.new")}
-          </button>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleSeed}
+              className="min-h-11 whitespace-nowrap rounded-md border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800 disabled:opacity-50"
+            >
+              {t("template.loadDefaults")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditor({ mode: "create" })}
+              className="min-h-11 whitespace-nowrap rounded-md bg-emerald-500/90 px-3 py-2 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-400"
+            >
+              {t("template.new")}
+            </button>
+          </div>
         )}
       </div>
 
@@ -136,7 +156,12 @@ export function WorkoutTemplateManager() {
                   <p className="font-medium text-slate-100">{template.name}</p>
                   {template.exercises.length > 0 ? (
                     <p className="mt-1 text-sm text-slate-400">
-                      {template.exercises.join(" · ")}
+                      {template.exercises
+                        .map(
+                          (ex) =>
+                            `${ex.exerciseName} ${ex.defaultSets}×${ex.targetReps}`,
+                        )
+                        .join(" · ")}
                     </p>
                   ) : (
                     <p className="mt-1 text-sm italic text-slate-500">
@@ -149,7 +174,7 @@ export function WorkoutTemplateManager() {
                     type="button"
                     disabled={busy}
                     onClick={() => setEditor({ mode: "edit", template })}
-                    className="rounded-md px-2 py-1 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100 disabled:opacity-50"
+                    className="min-h-11 rounded-md px-2 py-1 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100 disabled:opacity-50"
                   >
                     {t("action.edit")}
                   </button>
@@ -157,7 +182,7 @@ export function WorkoutTemplateManager() {
                     type="button"
                     disabled={busy}
                     onClick={() => handleDelete(template)}
-                    className="rounded-md px-2 py-1 text-sm font-medium text-rose-300 transition-colors hover:bg-rose-500/10 disabled:opacity-50"
+                    className="min-h-11 rounded-md px-2 py-1 text-sm font-medium text-rose-300 transition-colors hover:bg-rose-500/10 disabled:opacity-50"
                   >
                     {t("action.delete")}
                   </button>
